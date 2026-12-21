@@ -1,0 +1,41 @@
+# secrets and local configuration
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# data, models, checkpoints, databases: kept in $ECHOES_STORE, never in Git
+/store/
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.onnx
+*.safetensors
+*.pt
+*.pth
+*.joblib
+*.npz
+*.npy
+*.parquet
+*.tif
+*.tiff
+*.wav
+*.mp3
+*.flac
+*.ogg
+data/raw/
+data/processed/
+
+# Python / tooling
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+*.egg-info/
+.ipynb_checkpoints/
+node_modules/
+.DS_Store
+Thumbs.db

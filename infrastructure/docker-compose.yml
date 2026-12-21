@@ -1,0 +1,18 @@
+# Local deployment: docker compose -f infrastructure/docker-compose.yml up -d
+# The host store (datasets, model weights, checkpoints, reports, database) is mounted read-write at /store.
+# Secrets come from ../.env (git-ignored); nothing secret is written into the image.
+services:
+  api:
+    build:
+      context: ..
+      dockerfile: infrastructure/docker/Dockerfile
+    env_file: ../.env
+    environment:
+      ECHOES_STORE: /store
+      ECHOES_HOST: 0.0.0.0
+      ECHOES_OPEN_ACCESS: "0"  # every request needs a key in the container
+    volumes:
+      - ${ECHOES_STORE_HOST:-~/echoes-store}:/store
+    ports:
+      - "127.0.0.1:8000:8000"
+    restart: unless-stopped

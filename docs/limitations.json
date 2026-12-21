@@ -1,0 +1,17 @@
+[
+ "Species coverage: the photo model names 83 species (67 from the original training plus 16 added on 2026-12-20: three elephant species, leopard, tiger, sloth bear, wild boar, sambar, five snakes and three domestic animals) and the sound model names 30 species. Anything else is, by design, at best an 'unfamiliar biological pattern'.",
+ "An unfamiliar pattern is a lead for expert review. It is never a confirmed new species: most will be known species outside the training set, unusual views or calls, or recording artefacts.",
+ "Ecological suitability comes from presence-only data and is relative (percentile of the species' own records), not a probability of occurrence. iNaturalist sampling is biased toward roads and towns.",
+ "Climate covariates are WorldClim 2.1 at 10 arc-minutes (about 18.5 km) and elevation at 2.5 arc-minutes (about 4.6 km): too coarse for micro-habitat in steep Western Ghats terrain.",
+ "Animal detection uses a general COCO detector (torchvision Faster R-CNN), not a camera-trap-specific detector such as MegaDetector: small or distant animals (around 30 px), camouflaged or partly hidden animals may be missed, and night/infrared detection AP on test camera locations is 0.341 (day 0.584); telling empty night frames from frames with an animal is weak (AUROC 0.573, day 0.855).",
+ "Species sets that aim to contain the true species 90% of the time contained it for 84.9% of test photos; an empty set is shown as \"no confident species\".",
+ "Privacy blurring uses the same COCO detector. Langurs and macaques were boxed as people at scores 0.53-0.56 on held-out photos, so the person cut-off is 0.6 (configs/privacy.json); a person the detector scores below 0.6 is not blurred, and how often that happens was not measured because there is no labelled set of photos with people.",
+ "Noise and overlap robustness numbers come from synthetic mixtures of real held-out recordings with real ESC-50 noise; field soundscapes can be harder. For two overlapping species, both were in the top two predictions for only 36% of test pairs.",
+ "The sound model was trained on 666 recordings of 30 species. Its test top-1 accuracy is 76.1% (95% CI 61.0-85.9%, 188 recordings), so sound-only identifications are less reliable than photo identifications (90.2%).",
+ "Confidence calibration was fitted on validation data from the same sources; it can be off for very different devices or habitats. Drift monitoring is in place to flag such shifts.",
+ "Explanations (occlusion and attribution maps) show what influenced the model, not biological proof.",
+ "Trends on the Ecological map are shares of Western Ghats iNaturalist research-grade records (reporting rates) corrected for the growth in recording; they describe recording patterns, not population sizes. After correcting for testing 77 species, none showed a significant rise or fall.",
+ "All inference runs on CPU; analysis of long recordings and videos takes tens of seconds to minutes.",
+ "Unfamiliar observations are grouped using the frozen BioCLIP and Perch embeddings. A self-supervised photo representation grouped unfamiliar species slightly better in tests (NMI 0.887 vs 0.882) but is not used, because it would have to run on every upload.",
+ "Photo accuracy drops in poor conditions (synthetic tests on 200 held-out photos): 0.90 clean, 0.46 under heavy blur, 0.50 in very low light, 0.65–0.73 in simulated infrared. Worse photos are mostly answered 'ambiguous' rather than named, but some known species are then flagged unfamiliar (up to 33%)."
+]

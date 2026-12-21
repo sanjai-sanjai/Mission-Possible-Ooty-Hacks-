@@ -1,0 +1,23 @@
+{
+  "_note": "Heuristic, transparent investigation-priority weights (not a calibrated discovery probability). Each factor is scaled to [0,1]; the score is the weighted sum minus the artefact penalty, clipped to [0,1].",
+  "observation": {
+    "novelty_strength": 0.30,
+    "biological_confidence": 0.15,
+    "observation_quality": 0.15,
+    "cross_modal_support": 0.10,
+    "ecological_unusualness": 0.15,
+    "recurrence": 0.10,
+    "conservation_relevance": 0.05,
+    "artefact_penalty": 0.40
+  },
+  "cluster": {
+    "size": 0.20,
+    "independent_sources": 0.20,
+    "temporal_recurrence": 0.10,
+    "stability": 0.15,
+    "cohesion": 0.10,
+    "separation_from_known": 0.15,
+    "quality": 0.10,
+    "artefact_penalty": 0.50
+  }
+}

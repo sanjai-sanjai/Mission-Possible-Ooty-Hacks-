@@ -1,0 +1,323 @@
+{
+ "created": "2026-12-19T15:11:29Z",
+ "profile": "hackathon",
+ "sources": {
+  "iNaturalist": {
+   "url": "https://api.inaturalist.org/v1 (API) + iNaturalist Open Data (photos)",
+   "terms": "per-media Creative Commons licence; CC0, CC-BY, CC-BY-NC, CC-BY-SA, CC-BY-NC-SA kept; ND excluded",
+   "redistributable": "media redistributable only under each item's own licence, with attribution",
+   "records": 10213,
+   "unique_observations": 10038,
+   "roles": {
+    "known": 7937,
+    "known_xregion": 920,
+    "unknown_val": 677,
+    "unknown_test": 679
+   },
+   "species": 117,
+   "species_count_min_median_max": [
+    20,
+    114,
+    163
+   ],
+   "media_status": {
+    "photo:ok": 8753,
+    "sound:ok": 1585
+   },
+   "media_bytes": {
+    "photo": 1137528751,
+    "sound": 927148521
+   },
+   "corrupt_examples": [],
+   "photo_licences": {
+    "cc-by-nc": 7278,
+    "cc0": 101,
+    "cc-by": 1146,
+    "cc-by-nc-sa": 114,
+    "cc-by-sa": 118
+   },
+   "sound_licences": {
+    "cc-by-nc": 1329,
+    "cc-by": 199,
+    "cc0": 19,
+    "cc-by-nc-sa": 22,
+    "cc-by-sa": 23
+   },
+   "bbox": {
+    "lat": [
+     8.0197648112,
+     34.013990009
+    ],
+    "lon": [
+     69.638543863,
+     95.6078653783
+    ]
+   },
+   "date_range": [
+    "1980-01-01",
+    "2026-12-19"
+   ],
+   "missing_fields": {
+    "lat": 0,
+    "observed_on": 0,
+    "time_observed_at": 357,
+    "positional_accuracy": 1554,
+    "tz": 0,
+    "photo": 1281,
+    "sound": 8446
+   },
+   "annotation_quality": "research grade (community agreement); per-observation agreement counts kept"
+  },
+  "ESC-50": {
+   "url": "https://github.com/karolpiczak/ESC-50",
+   "licence": "CC BY-NC 3.0 (clips from freesound.org)",
+   "redistributable": "non-commercial, with attribution",
+   "clips": 720,
+   "status": {
+    "ok": 720
+   },
+   "problems": [],
+   "classes": {
+    "airplane": 25,
+    "breathing": 15,
+    "car_horn": 25,
+    "cat": 15,
+    "chainsaw": 25,
+    "chirping_birds": 25,
+    "clapping": 15,
+    "coughing": 15,
+    "cow": 15,
+    "crackling_fire": 25,
+    "crickets": 25,
+    "crow": 25,
+    "dog": 15,
+    "engine": 25,
+    "fireworks": 25,
+    "footsteps": 15,
+    "frog": 25,
+    "hand_saw": 25,
+    "helicopter": 25,
+    "hen": 15,
+    "insects": 25,
+    "laughing": 15,
+    "pig": 15,
+    "pouring_water": 25,
+    "rain": 25,
+    "rooster": 15,
+    "sea_waves": 25,
+    "sheep": 15,
+    "siren": 25,
+    "sneezing": 15,
+    "thunderstorm": 25,
+    "train": 25,
+    "water_drops": 25,
+    "wind": 25
+   },
+   "groups": {
+    "machine": 225,
+    "human": 90,
+    "domestic_animal": 105,
+    "wildlife": 125,
+    "geophony": 175
+   },
+   "folds": {
+    "1": 144,
+    "2": 144,
+    "3": 144,
+    "4": 144,
+    "5": 144
+   }
+  },
+  "Caltech Camera Traps (LILA BC)": {
+   "url": "https://lila.science/datasets/caltech-camera-traps",
+   "licence": "CDLA-Permissive-1.0",
+   "citation": "Beery, Van Horn, Perona. Recognition in Terra Incognita. ECCV 2018",
+   "images": 608,
+   "status": {
+    "ok": 608
+   },
+   "categories": {
+    "dog": 58,
+    "empty": 72,
+    "rodent": 34,
+    "coyote": 94,
+    "bird": 169,
+    "fox": 22,
+    "car": 3,
+    "rabbit": 52,
+    "raccoon": 101,
+    "skunk": 15,
+    "deer": 114,
+    "opossum": 29,
+    "bobcat": 25,
+    "mountain_lion": 15,
+    "cat": 14,
+    "squirrel": 14,
+    "lizard": 2
+   },
+   "locations": 85,
+   "boxes": 833,
+   "region": "south-western USA (used for detector evaluation and camera-trap robustness only)"
+  },
+  "iNaturalist occurrences (ecology)": {
+   "rows": 130571,
+   "kinds": {
+    "presence": 115571,
+    "background": 15000
+   },
+   "taxa": 973,
+   "region": "peninsular India box lat 8-21.5, lon 72.5-80.5",
+   "note": "presence-only research-grade records plus a target-group background sample"
+  },
+  "GBIF eBird sample (independent ecology test)": {
+   "url": "https://www.gbif.org/dataset/4fa7b334-ce0d-4e88-aaae-2e0c138d049e",
+   "records": 12900,
+   "licences": {
+    "http://creativecommons.org/licenses/by/4.0/legalcode": 12900
+   },
+   "species": 86
+  },
+  "GBIF backbone taxonomy": {
+   "url": "https://api.gbif.org/v1/species/match",
+   "names": 117,
+   "status": {
+    "SYNONYM": 6,
+    "ACCEPTED": 110,
+    "DOUBTFUL": 1
+   },
+   "match_types": {
+    "EXACT": 116,
+    "HIGHERRANK": 1
+   }
+  },
+  "WorldClim 2.1": {
+   "url": "https://www.worldclim.org/data/worldclim21.html",
+   "rasters": [
+    "wc2.1_10m_bio_1.tif",
+    "wc2.1_10m_bio_10.tif",
+    "wc2.1_10m_bio_11.tif",
+    "wc2.1_10m_bio_12.tif",
+    "wc2.1_10m_bio_13.tif",
+    "wc2.1_10m_bio_14.tif",
+    "wc2.1_10m_bio_15.tif",
+    "wc2.1_10m_bio_16.tif",
+    "wc2.1_10m_bio_17.tif",
+    "wc2.1_10m_bio_18.tif",
+    "wc2.1_10m_bio_19.tif",
+    "wc2.1_10m_bio_2.tif",
+    "wc2.1_10m_bio_3.tif",
+    "wc2.1_10m_bio_4.tif",
+    "wc2.1_10m_bio_5.tif",
+    "wc2.1_10m_bio_6.tif",
+    "wc2.1_10m_bio_7.tif",
+    "wc2.1_10m_bio_8.tif",
+    "wc2.1_10m_bio_9.tif",
+    "wc2.1_2.5m_elev.tif"
+   ],
+   "licence": "free for research use, citation required (Fick & Hijmans 2017)"
+  },
+  "Open-Meteo historical weather": {
+   "url": "https://open-meteo.com/en/docs/historical-weather-api",
+   "values": 1503,
+   "licence": "CC BY 4.0",
+   "missing": {
+    "temp": 0
+   }
+  }
+ },
+ "acquisition_log": {
+  "worldclim": {
+   "status": "ok",
+   "result": {
+    "rasters": 19,
+    "sha256": "00513224583665ec0f2f955a4ec252730c4deb2004cce9e793492a3f26df4dcf",
+    "bytes": 49869449
+   },
+   "seconds": 418.2,
+   "finished_at": "2026-12-19T13:15:17Z"
+  },
+  "esc50": {
+   "status": "ok",
+   "result": {
+    "clips": 720,
+    "failed": [],
+    "classes": 34
+   },
+   "seconds": 1185.2,
+   "finished_at": "2026-12-19T13:35:02Z"
+  },
+  "occurrences": {
+   "status": "ok",
+   "result": {
+    "rows": 130571,
+    "presence": 115571,
+    "background": 15000
+   },
+   "seconds": 1983.4,
+   "finished_at": "2026-12-19T14:08:06Z"
+  },
+  "gbif_taxonomy": {
+   "status": "ok",
+   "result": {
+    "names": 117,
+    "synonyms": 6,
+    "differing": 1
+   },
+   "seconds": 116.4,
+   "finished_at": "2026-12-19T14:10:02Z"
+  },
+  "gbif_ebird": {
+   "status": "ok",
+   "result": {
+    "records": 12900,
+    "species": 86
+   },
+   "seconds": 311.4,
+   "finished_at": "2026-12-19T14:15:14Z"
+  },
+  "wc_elevation": {
+   "status": "ok",
+   "result": {
+    "sha256": "6761259f10b4d5ac421e9949d38cc80e8f586c54bba4ef30b1f257c4475774a9",
+    "bytes": 17566799,
+    "resolution": "2.5 arc-minutes"
+   },
+   "seconds": 15.7,
+   "finished_at": "2026-12-19T14:21:46Z"
+  },
+  "camera_traps": {
+   "status": "ok",
+   "result": {
+    "images": 608,
+    "failed": [],
+    "locations": 85,
+    "licence": "CDLA-Permissive-1.0",
+    "citation": "Beery, Van Horn, Perona. Recognition in Terra Incognita. ECCV 2018"
+   },
+   "seconds": 305.2,
+   "finished_at": "2026-12-19T14:26:51Z"
+  },
+  "inat": {
+   "status": "ok",
+   "result": {
+    "ok": 10338,
+    "skipped_too_large": 0,
+    "failed": 0,
+    "truncated": 718
+   },
+   "seconds": 2375.8,
+   "finished_at": "2026-12-19T14:27:07Z"
+  },
+  "weather": {
+   "status": "ok",
+   "result": {
+    "values": 1503,
+    "location_calls": 1503,
+    "dates": 1812
+   },
+   "seconds": 154.1,
+   "finished_at": "2026-12-19T14:29:26Z"
+  }
+ },
+ "seconds": 55.6
+}

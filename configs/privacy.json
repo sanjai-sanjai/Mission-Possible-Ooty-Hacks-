@@ -1,0 +1,12 @@
+{
+ "person_min_score": 0.6,
+ "blur_vehicles": true,
+ "vehicle_min_score": 0.6,
+ "blur_radius": 18,
+ "why": [
+  "People: 0.6 keeps the 4 photos with people blurred and leaves langurs, macaques and squirrels (they score 0.53-0.56 as people) unblurred; at 0.5 those 4 primate/squirrel photos would be blurred and no extra person caught.",
+  "Vehicles: blurred for number plates; on 406 held-out wildlife photos only one had a vehicle box and it was a real car, so no wildlife photo lost detail.",
+  "Only the display copy is blurred; recognition uses the original image."
+ ],
+ "evidence": "reports/evaluation/privacy_blur.json in the store (406 held-out photos, measured 2026-12-20)"
+}

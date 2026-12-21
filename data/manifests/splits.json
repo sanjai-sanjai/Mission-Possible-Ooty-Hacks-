@@ -1,0 +1,214 @@
+{
+ "created": "2026-12-19T17:15:51Z",
+ "frozen": true,
+ "method": "StratifiedGroupKFold(7) over observer+near-duplicate groups: fold0=test, fold1=val, folds2-6=train; unknown species are whole held-out species; cross-region test excludes training observers",
+ "counts": {
+  "train": 8094,
+  "val": 1391,
+  "test": 1431,
+  "xregion_test": 510,
+  "unknown_val": 623,
+  "unknown_test": 627
+ },
+ "image_counts": {
+  "train": 7620,
+  "val": 1128,
+  "test": 1261,
+  "xregion_test": 510,
+  "unknown_val": 445,
+  "unknown_test": 449
+ },
+ "audio_counts": {
+  "val": 307,
+  "train": 666,
+  "test": 188,
+  "unknown_val": 205,
+  "unknown_test": 207
+ },
+ "esc50_counts": {
+  "train": 432,
+  "val": 144,
+  "test": 144
+ },
+ "known_species": 83,
+ "unknown_val_species": 24,
+ "unknown_test_species": 24,
+ "audits": {
+  "groups_in_more_than_one_split": 0,
+  "near_duplicate_clusters_across_splits": 2,
+  "unknown_species_also_known": [],
+  "unknown_val_test_species_overlap": [],
+  "known_species_without_test_examples": [],
+  "xregion_removed_for_training_observers": 410
+ },
+ "hashes": {
+  "test": "31b731657f672c2eb083f4b9f9bd8a6dc9917d5521d882ec3da88145317bb24f",
+  "train": "38e6c6ce77955e64489177e11815cddebadd542150500747ff0ae8d6b247fc80",
+  "unknown_test": "4e0bd93c1c4143db054a147c4d2fe6b1a906b288166a8fb6712b86139e156fb0",
+  "unknown_val": "1f8dc31b4b9d607e5bbfdeb3b10cac5b0ffff3b665eea2b6c490d5dcb9ea954e",
+  "val": "4dbb0e8ff6cef9d7577414d29b84df2368c38b4fb849e354ed60feb474b035a3",
+  "xregion_test": "8bb6e89e728e33f83a11533c14e181b7d004cbc7f0a9e6b32c303371864aca84"
+ },
+ "esc50_hash": "6476ae7674cc12963bf8de4122a86abbd2539eb30c7717f5992b661c24154a47",
+ "extensions": [
+  {
+   "id": "ext-2026-12-20",
+   "created": "2026-12-20T02:35:14Z",
+   "method": "rows of the added species only: observer + near-duplicate groups; a group with existing rows keeps their split; other groups StratifiedGroupKFold(7) (fold0=test, fold1=val, folds2-6=train); groups linking existing rows of different splits are left out",
+   "species": [
+    28868,
+    30687,
+    32150,
+    41651,
+    41963,
+    41967,
+    42134,
+    43694,
+    43697,
+    47144,
+    53492,
+    74113,
+    75053,
+    96224,
+    118552,
+    357910
+   ],
+   "moved_from_unknown": {
+    "unknown_val": 29,
+    "unknown_test": 29
+   },
+   "added_rows": {
+    "val": 330,
+    "train": 2243,
+    "test": 602
+   },
+   "added_per_species": {
+    "28868": {
+     "test": 45,
+     "train": 134,
+     "val": 14
+    },
+    "30687": {
+     "test": 38,
+     "train": 133,
+     "val": 29
+    },
+    "32150": {
+     "test": 45,
+     "train": 122,
+     "val": 31
+    },
+    "41651": {
+     "test": 34,
+     "train": 146,
+     "val": 16
+    },
+    "41963": {
+     "test": 45,
+     "train": 142,
+     "val": 5
+    },
+    "41967": {
+     "test": 43,
+     "train": 139,
+     "val": 16
+    },
+    "42134": {
+     "test": 41,
+     "train": 135,
+     "val": 16
+    },
+    "43694": {
+     "test": 17,
+     "train": 162,
+     "val": 21
+    },
+    "43697": {
+     "test": 35,
+     "train": 134,
+     "val": 28
+    },
+    "47144": {
+     "test": 49,
+     "train": 124,
+     "val": 26
+    },
+    "53492": {
+     "test": 38,
+     "train": 128,
+     "val": 32
+    },
+    "74113": {
+     "test": 43,
+     "train": 128,
+     "val": 28
+    },
+    "75053": {
+     "test": 30,
+     "train": 168,
+     "val": 19
+    },
+    "96224": {
+     "test": 26,
+     "train": 147,
+     "val": 24
+    },
+    "118552": {
+     "test": 56,
+     "train": 133,
+     "val": 11
+    },
+    "357910": {
+     "test": 17,
+     "train": 168,
+     "val": 14
+    }
+   },
+   "placed_by_existing_group": 1337,
+   "left_out_conflicting_groups": 36,
+   "audits": {
+    "groups_in_more_than_one_split": 0,
+    "near_duplicate_clusters_across_splits": 0,
+    "added_species_without_test_examples": []
+   },
+   "csv_sha256_before": "d2442bfb0a111779d2b739cbe75f3ca3478dae30518c9bb3152505d2549ddb7e",
+   "csv_sha256_after": "19676514afc6997a8bff626edb814f906ff5b9320874ad4420771d4a465b3d8e",
+   "previous": {
+    "counts": {
+     "train": 5851,
+     "val": 1061,
+     "test": 829,
+     "xregion_test": 510,
+     "unknown_val": 652,
+     "unknown_test": 656
+    },
+    "image_counts": {
+     "train": 5377,
+     "val": 798,
+     "test": 659,
+     "xregion_test": 510,
+     "unknown_val": 474,
+     "unknown_test": 478
+    },
+    "audio_counts": {
+     "val": 307,
+     "train": 666,
+     "test": 188,
+     "unknown_val": 205,
+     "unknown_test": 207
+    },
+    "hashes": {
+     "test": "0b8e888d3b4dd14380bb78310209990e7b4ce0c6707ec92598204f59f056f762",
+     "train": "e7024e8767b74ddd9cbdfcbe00adc1f2cdaca5dfc44e6b2855a69c5cb1f802b1",
+     "unknown_test": "b2efbea4c0ec007c5a282419abf839cfe1bc87887c40f24ae74966bfe43bf403",
+     "unknown_val": "8a0e0a10949d73d7bc539038dc73d96f7a40e0f5c4eb98ec8cbcf308d44e4017",
+     "val": "27ad56068d65feaef1e6e6aafe5490bc81f258d8592b58454816701870728f3b",
+     "xregion_test": "8bb6e89e728e33f83a11533c14e181b7d004cbc7f0a9e6b32c303371864aca84"
+    },
+    "known_species": 67,
+    "unknown_val_species": 25,
+    "unknown_test_species": 25
+   }
+  }
+ ]
+}

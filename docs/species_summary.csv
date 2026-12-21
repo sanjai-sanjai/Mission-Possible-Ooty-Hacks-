@@ -1,0 +1,132 @@
+﻿taxon_id,scientific_name,common_name,klass,role,photos_train,sounds_train,photos_val,sounds_val,photos_test,sounds_test,photos_unknown_val,sounds_unknown_val,photos_unknown_test,sounds_unknown_test,photos_xregion_test,sounds_xregion_test,licences
+62345,Duttaphrynus melanostictus,Asian Common Toad,Amphibia,known,74,0,16,0,10,0,0,0,0,0,11,0,cc-by-nc 89; cc-by 14; cc0 5; cc-by-nc-sa 2; unknown 1
+65182,Clinotarsus curtipes,Bicolored Frog,Amphibia,known,71,0,16,0,13,0,0,0,0,0,7,0,cc-by-nc 83; cc-by 18; unknown 3; cc0 2; cc-by-sa 1
+26530,Rhacophorus malabaricus,Malabar Gliding Frog,Amphibia,known,65,0,23,0,11,0,0,0,0,0,12,0,cc-by-nc 92; cc-by 7; cc-by-sa 5; cc0 3; cc-by-nc-sa 2; unknown 2
+26433,Pseudophilautus wynaadensis,Waynad bush frog,Amphibia,known,63,0,18,0,18,0,0,0,0,0,7,0,cc-by-nc 83; cc-by 14; cc0 6; unknown 2; cc-by-sa 1
+7711,Prinia socialis,Ashy Prinia,Aves,known,77,16,10,13,7,9,0,0,0,0,6,0,cc-by-nc 114; cc-by 11; cc0 3; cc-by-nc-sa 2; cc-by-nc-nd 1; unknown 1
+2229,Merops orientalis,Asian Green Bee-eater,Aves,known,89,0,6,0,5,0,0,0,0,0,6,0,cc-by-nc 91; cc-by 11; cc0 2; cc-by-nc-sa 2
+204510,Eudynamys scolopaceus,Asian Koel,Aves,known,97,25,11,8,2,10,0,0,0,0,9,0,cc-by-nc 127; cc-by 19; unknown 3; cc0 2; cc-by-sa 1
+8277,Dicrurus macrocercus,Black Drongo,Aves,known,93,15,7,15,5,7,0,0,0,0,7,0,cc-by-nc 128; cc-by 15; cc0 1
+979697,Dinopium benghalense,Black-rumped Flameback,Aves,known,84,0,9,0,6,0,0,0,0,0,8,0,cc-by-nc 86; cc-by 20; cc0 1
+2208,Merops leschenaulti,Chestnut-headed Bee-eater,Aves,known,76,0,4,0,17,0,0,0,0,0,4,0,cc-by-nc 69; cc-by 28; cc0 3; unknown 1
+144575,Hierococcyx varius,Common Hawk-Cuckoo,Aves,known,76,19,18,11,9,6,0,0,0,0,9,0,cc-by-nc 98; cc-by 36; cc0 7; cc-by-sa 2; cc-by-nc-sa 1
+7938,Aegithina tiphia,Common Iora,Aves,known,90,23,8,8,4,2,0,0,0,0,6,0,cc-by-nc 117; cc-by 13; cc0 8; unknown 1
+204454,Acridotheres tristis,Common Myna,Aves,known,86,31,19,7,10,3,0,0,0,0,7,0,cc-by-nc 116; cc-by 23; cc-by-nc-nd 2; unknown 2; cc-by-sa 1; cc-by-nc-sa 1; cc0 1
+15347,Orthotomus sutorius,Common Tailorbird,Aves,known,88,24,15,14,10,7,0,0,0,0,9,0,cc-by-nc 111; cc-by 29; cc-by-nc-sa 6; cc0 4; cc-by-sa 2; unknown 1
+367521,Psilopogon haemacephalus,Coppersmith Barbet,Aves,known,87,23,11,10,3,3,0,0,0,0,10,0,cc-by-nc 122; cc-by 16; cc0 4; cc-by-nc-nd 1; cc-by-nc-sa 1
+5158,Spilornis cheela,Crested Serpent-Eagle,Aves,known,79,0,7,0,12,0,0,0,0,0,5,0,cc-by-nc 88; cc-by 11; unknown 2; cc-by-nc-sa 1; cc0 1
+145147,Leptocoma minima,Crimson-backed Sunbird,Aves,known,82,0,4,0,12,0,0,0,0,0,6,0,cc-by-nc 79; cc-by 15; cc0 3; cc-by-nc-sa 3; cc-by-sa 3; cc-by-nc-nd 1
+1677,Centropus sinensis,Greater Coucal,Aves,known,75,15,14,14,14,6,0,0,0,0,9,0,cc-by-nc 114; cc-by 24; unknown 2; cc0 2; cc-by-nc-sa 1
+204502,Dicrurus paradiseus,Greater Racket-tailed Drongo,Aves,known,77,0,12,0,10,0,0,0,0,0,8,0,cc-by-nc 84; cc-by 22; cc0 1
+1289691,Ortygornis pondicerianus,Grey Francolin,Aves,known,35,24,10,9,2,2,0,0,0,0,7,0,cc-by-nc 68; cc-by 17; cc-by-nc-nd 1; cc-by-sa 1; unknown 1
+13688,Motacilla cinerea,Grey Wagtail,Aves,known,81,0,10,0,8,0,0,0,0,0,5,0,cc-by-nc 83; cc-by 14; cc0 4; cc-by-nc-sa 2; unknown 1
+8031,Corvus splendens,House Crow,Aves,known,89,26,15,9,10,3,0,0,0,0,12,0,cc-by-nc 106; cc-by 36; cc0 3; cc-by-sa 3; cc-by-nc-sa 1; unknown 1
+13858,Passer domesticus,House Sparrow,Aves,known,78,19,14,9,12,6,0,0,0,0,7,0,cc-by-nc 116; cc-by 21; cc0 2; cc-by-nc-nd 1; cc-by-sa 1
+5540,Ocyceros birostris,Indian Grey Hornbill,Aves,known,81,13,15,16,5,10,0,0,0,0,6,0,cc-by-nc 118; cc-by 12; cc0 3; cc-by-nc-nd 2; cc-by-sa 2; cc-by-nc-sa 1
+549464,Terpsiphone paradisi,Indian Paradise-Flycatcher,Aves,known,85,0,9,0,4,0,0,0,0,0,8,0,cc-by-nc 88; cc-by 14; cc0 2; cc-by-sa 1; cc-by-nc-sa 1
+1204,Pavo cristatus,Indian Peafowl,Aves,known,95,23,4,9,6,5,0,0,0,0,7,0,cc-by-nc 117; cc-by 18; unknown 4; cc0 2; cc-by-nc-sa 2
+4993,Ardeola grayii,Indian Pond-Heron,Aves,known,72,0,19,0,9,0,0,0,0,0,6,0,cc-by-nc 94; cc-by 8; cc0 2; cc-by-nc-sa 1; cc-by-sa 1
+980260,Zosterops palpebrosus,Indian White-eye,Aves,known,87,0,7,0,5,0,0,0,0,0,6,0,cc-by-nc 81; cc-by 18; cc-by-sa 6
+1289423,Argya striata,Jungle Babbler,Aves,known,92,15,10,14,10,12,0,0,0,0,12,0,cc-by-nc 129; cc-by 18; cc-by-sa 4; cc0 1; unknown 1
+8026,Corvus macrorhynchos,Large-billed Crow,Aves,known,71,21,14,9,21,4,0,0,0,0,11,0,cc-by-nc 101; cc-by 37; cc0 4; cc-by-nc-sa 1; cc-by-sa 1
+12035,Lanius schach,Long-tailed Shrike,Aves,known,77,0,15,0,8,0,0,0,0,0,10,0,cc-by-nc 94; cc-by 12; cc0 2; unknown 1; cc-by-nc-nd 1
+5538,Ocyceros griseus,Malabar Grey Hornbill,Aves,known,84,0,7,0,8,0,0,0,0,0,5,0,cc-by-nc 80; cc-by 15; cc0 6; unknown 2; cc-by-sa 1
+20800,Harpactes fasciatus,Malabar Trogon,Aves,known,83,0,7,0,9,0,0,0,0,0,5,0,cc-by-nc 76; cc-by 10; cc-by-sa 8; cc-by-nc-nd 4; unknown 3; cc0 3
+717333,Pericrocotus flammeus,Orange Minivet,Aves,known,78,0,11,0,9,0,0,0,0,0,6,0,cc-by-nc 89; cc-by 12; unknown 2; cc0 1
+144458,Pernis ptilorhynchus,Oriental Honey-buzzard,Aves,known,88,0,5,0,7,0,0,0,0,0,6,0,cc-by-nc 78; cc-by 14; cc0 10; cc-by-sa 2; unknown 1; cc-by-nc-sa 1
+204491,Copsychus saularis,Oriental Magpie-Robin,Aves,known,93,31,14,10,12,7,0,0,0,0,10,0,cc-by-nc 126; cc-by 24; cc0 3; unknown 2; cc-by-nc-nd 2; cc-by-nc-sa 1
+12910,Saxicola caprata,Pied Bushchat,Aves,known,82,0,8,0,10,0,0,0,0,0,6,0,cc-by-nc 86; cc-by 13; cc-by-sa 4; cc0 2; cc-by-nc-sa 1
+145193,Cinnyris asiaticus,Purple Sunbird,Aves,known,89,23,7,11,12,6,0,0,0,0,7,0,cc-by-nc 127; cc-by 10; cc0 5; cc-by-sa 3; unknown 2
+145146,Leptocoma zeylonica,Purple-rumped Sunbird,Aves,known,83,21,15,10,9,4,0,0,0,0,5,0,cc-by-nc 117; cc-by 12; cc0 4; cc-by-nc-nd 3; cc-by-nc-sa 2; cc-by-sa 2
+14593,Pycnonotus cafer,Red-vented Bulbul,Aves,known,94,34,12,13,10,2,0,0,0,0,6,0,cc-by-nc 123; cc-by 24; cc0 5; unknown 1
+4871,Vanellus indicus,Red-wattled Lapwing,Aves,known,78,24,19,13,18,10,0,0,0,0,7,0,cc-by-nc 128; cc-by 20; cc-by-sa 2; cc0 1; unknown 1
+14591,Pycnonotus jocosus,Red-whiskered Bulbul,Aves,known,95,30,17,9,7,5,0,0,0,0,6,0,cc-by-nc 117; cc-by 27; cc0 4; unknown 1; cc-by-nc-sa 1
+18911,Psittacula krameri,Rose-ringed Parakeet,Aves,known,96,24,7,8,10,9,0,0,0,0,10,0,cc-by-nc 120; cc-by 18; cc0 4; cc-by-sa 4; cc-by-nc-nd 2; unknown 1; cc-by-nc-sa 1
+8305,Dendrocitta vagabunda,Rufous Treepie,Aves,known,92,22,11,7,9,10,0,0,0,0,10,0,cc-by-nc 134; cc-by 12; cc-by-sa 1; cc0 1
+1583224,Tachyspiza badia,Shikra,Aves,known,90,14,11,12,4,10,0,0,0,0,11,0,cc-by-nc 121; cc-by 20; cc0 3; cc-by-sa 3
+1455918,Spilopelia chinensis,Spotted Dove,Aves,known,67,0,15,0,18,0,0,0,0,0,7,0,cc-by-nc 84; cc-by 18; cc0 4; unknown 1
+20012,Athene brama,Spotted Owlet,Aves,known,78,27,14,5,8,3,0,0,0,0,10,0,cc-by-nc 127; cc-by 14; cc-by-sa 2; cc0 1
+18974,Loriculus vernalis,Vernal Hanging-Parrot,Aves,known,79,0,15,0,5,0,0,0,0,0,3,0,cc-by-nc 90; cc-by 11; cc-by-sa 1
+199,Amaurornis phoenicurus,White-breasted Waterhen,Aves,known,80,18,9,8,11,9,0,0,0,0,9,0,cc-by-nc 118; cc-by 22; cc-by-sa 2; cc0 1; cc-by-nc-nd 1
+558550,Motacilla maderaspatensis,White-browed Wagtail,Aves,known,69,0,14,0,16,0,0,0,0,0,10,0,cc-by-nc 85; cc-by 18; cc0 5; cc-by-nc-sa 1
+367536,Psilopogon viridis,White-cheeked Barbet,Aves,known,82,21,16,10,7,8,0,0,0,0,4,0,cc-by-nc 109; cc-by 27; unknown 2; cc-by-nc-sa 2; cc0 1; cc-by-nc-nd 1
+204519,Halcyon smyrnensis,White-throated Kingfisher,Aves,known,77,19,17,12,12,5,0,0,0,0,11,0,cc-by-nc 127; cc-by 18; cc0 2
+495192,Acritillas indica,Yellow-browed Bulbul,Aves,known,87,0,7,0,5,0,0,0,0,0,3,0,cc-by-nc 71; cc-by 22; cc0 7; unknown 1; cc-by-nc-sa 1
+43694,Loxodonta africana,African Savanna Elephant,Mammalia,known,162,0,21,0,17,0,0,0,0,0,0,0,cc-by-nc 174; cc-by 14; unknown 9; cc0 2; cc-by-nc-sa 1
+43697,Elephas maximus,Asian Elephant,Mammalia,known,134,0,28,0,35,0,0,0,0,0,0,0,cc-by-nc 169; cc-by 20; unknown 4; cc-by-sa 3; cc0 1
+43448,Macaca radiata,Bonnet Macaque,Mammalia,known,75,0,8,0,17,0,0,0,0,0,7,0,cc-by-nc 81; cc-by 21; cc-by-nc-sa 2; cc0 1; unknown 1; cc-by-sa 1
+42166,Axis axis,Chital,Mammalia,known,72,0,20,0,7,0,0,0,0,0,4,0,cc-by-nc 81; cc-by-sa 8; cc-by 6; cc-by-nc-nd 6; cc-by-nc-sa 1; cc0 1
+118552,Felis catus,Domestic Cat,Mammalia,known,133,0,11,0,56,0,0,0,0,0,0,0,cc-by-nc 176; cc-by 16; cc-by-nc-sa 4; cc0 2;  1; unknown 1
+74113,Bos taurus,Domestic Cattle,Mammalia,known,128,0,28,0,43,0,0,0,0,0,0,0,cc-by-nc 190; cc-by 9
+47144,Canis familiaris,Domestic Dog,Mammalia,known,124,0,26,0,49,0,0,0,0,0,0,0,cc-by-nc 182; cc-by 8; unknown 7; cc-by-nc-sa 2
+357910,Loxodonta cyclotis,Forest Elephant,Mammalia,known,168,0,14,0,17,0,0,0,0,0,0,0,cc-by-nc 178; cc-by 16; cc-by-sa 4; cc0 1
+74111,Bos gaurus,Gaur,Mammalia,known,68,0,12,0,20,0,0,0,0,0,8,0,cc-by-nc 84; cc-by 17; unknown 4; cc0 2; cc-by-sa 1
+46030,Ratufa indica,Indian Giant Squirrel,Mammalia,known,82,0,10,0,7,0,0,0,0,0,7,0,cc-by-nc 92; cc-by 10; unknown 3; cc0 1
+41963,Panthera pardus,Leopard,Mammalia,known,142,0,5,0,45,0,0,0,0,0,0,0,cc-by-nc 163; cc-by 15; cc0 6; unknown 3; cc-by-sa 3; cc-by-nc-sa 2
+963196,Semnopithecus johnii,Nilgiri Langur,Mammalia,known,70,0,16,0,14,0,0,0,0,0,3,0,cc-by-nc 83; cc0 8; cc-by 8; unknown 3; cc-by-nc-sa 1
+74772,Nilgiritragus hylocrius,Nilgiri Tahr,Mammalia,known,73,0,11,0,16,0,0,0,0,0,4,0,cc-by-nc 86; cc-by 9; cc0 6; unknown 2; cc-by-sa 1
+75053,Rusa unicolor,Sambar,Mammalia,known,168,0,19,0,30,0,0,0,0,0,0,0,cc-by-nc 198; cc-by 13; cc-by-sa 3; cc0 2; unknown 1
+41651,Melursus ursinus,Sloth Bear,Mammalia,known,146,0,16,0,34,0,0,0,0,0,0,0,cc-by-nc 162; cc-by 22; cc0 5; cc-by-sa 4; cc-by-nc-sa 2; unknown 1
+45938,Funambulus palmarum,Three-striped Palm Squirrel,Mammalia,known,82,26,9,4,11,5,0,0,0,0,12,0,cc-by-nc 107; cc-by 30; cc0 6; cc-by-nc-sa 1; cc-by-sa 1
+41967,Panthera tigris,Tiger,Mammalia,known,139,0,16,0,43,0,0,0,0,0,0,0,cc-by-nc 187; cc-by 9; cc-by-sa 1; cc0 1
+42134,Sus scrofa,Wild Boar,Mammalia,known,135,0,16,0,41,0,0,0,0,0,0,0,cc-by-nc 176; cc-by 11; cc0 5
+96224,Bungarus caeruleus,Common Krait,Reptilia,known,147,0,24,0,26,0,0,0,0,0,0,0,cc-by-nc 168; cc-by 20; cc-by-nc-sa 6; cc0 3
+37551,Sphenomorphus dussumieri,Dussumier's Litter Skink,Reptilia,known,79,0,15,0,6,0,0,0,0,0,11,0,cc-by-nc 93; cc-by 11; unknown 4; cc0 3
+68530,Hypnale hypnale,Hump-nosed Viper,Reptilia,known,77,0,7,0,14,0,0,0,0,0,9,0,cc-by-nc 94; cc-by 8; cc0 5
+53492,Naja naja,Indian Cobra,Reptilia,known,128,0,32,0,38,0,0,0,0,0,0,0,cc-by-nc 182; cc-by 8; cc0 5; cc-by-nc-nd 2; cc-by-nc-sa 1
+31281,Calotes versicolor,Indian Garden Lizard,Reptilia,known,82,0,11,0,6,0,0,0,0,0,11,0,cc-by-nc 98; cc-by 8; cc-by-nc-sa 2; cc0 1; unknown 1
+32150,Python molurus,Indian Python,Reptilia,known,122,0,31,0,45,0,0,0,0,0,0,0,cc-by-nc 178; cc0 9; cc-by 8; cc-by-nc-sa 2; cc-by-sa 1
+68532,Eutropis carinata,Keeled Indian Mabuya,Reptilia,known,79,0,9,0,12,0,0,0,0,0,9,0,cc-by-nc 91; cc-by 12; cc0 5; unknown 1
+1304708,Craspedocephalus malabaricus,Malabarian Pit Viper,Reptilia,known,68,0,19,0,12,0,0,0,0,0,7,0,cc-by-nc 93; cc-by 6; cc0 4; cc-by-nc-sa 3
+1161478,Ahaetulla borealis,Northern Western Ghats Vine Snake,Reptilia,known,76,0,10,0,14,0,0,0,0,0,7,0,cc-by-nc 92; cc-by 9; cc0 3; cc-by-nc-sa 2; unknown 1
+28868,Ptyas mucosa,Oriental Rat Snake,Reptilia,known,134,0,14,0,45,0,0,0,0,0,0,0,cc-by-nc 174; cc-by 13; cc0 3; cc-by-sa 1; cc-by-nc-sa 1; unknown 1
+797730,Monilesaurus rouxii,Roux's Forest Lizard,Reptilia,known,78,0,13,0,9,0,0,0,0,0,11,0,cc-by-nc 92; cc-by 11; cc0 7; cc-by-nc-sa 1
+30687,Daboia russelii,Russell's Viper,Reptilia,known,133,0,29,0,38,0,0,0,0,0,0,0,cc-by-nc 169; cc-by 17; cc0 8; cc-by-nc-nd 2; unknown 2; cc-by-sa 1; cc-by-nc-sa 1
+134972,Raorchestes luteolus,Coorg Yellow Bush Frog,Amphibia,held-out unknown (never trained on),0,0,0,0,0,0,30,0,0,0,0,0,cc-by-nc 21; cc-by 5; cc0 3; unknown 1
+26258,Hoplobatrachus tigerinus,Indus Valley Bullfrog,Amphibia,held-out unknown (never trained on),0,0,0,0,0,0,29,0,0,0,0,0,cc-by-nc 25; cc-by 2; cc0 1; cc-by-nc-sa 1
+18904,Psittacula eupatria,Alexandrine Parakeet,Aves,held-out unknown (never trained on),0,0,0,0,0,0,0,0,1,20,0,0,cc-by-nc 18; unknown 1; cc-by 1
+12013,Irena puella,Asian Fairy-bluebird,Aves,held-out unknown (never trained on),0,0,0,0,0,0,30,0,0,0,0,0,cc-by-nc 24; cc-by 5; cc0 1
+339691,Parus cinereus,Asian Tit,Aves,held-out unknown (never trained on),0,0,0,0,0,0,0,0,4,19,0,0,cc-by-nc 15; unknown 2; cc-by 2
+5268,Milvus migrans,Black Kite,Aves,held-out unknown (never trained on),0,0,0,0,0,0,3,21,0,0,0,0,cc-by-nc 15; cc-by 3; cc0 2; cc-by-sa 1
+7875,Oriolus xanthornus,Black-hooded Oriole,Aves,held-out unknown (never trained on),0,0,0,0,0,0,0,0,2,20,0,0,cc-by-nc 12; cc-by 5; cc0 2; cc-by-sa 1
+5406,Haliastur indus,Brahminy Kite,Aves,held-out unknown (never trained on),0,0,0,0,0,0,30,0,0,0,0,0,cc-by-nc 27; cc-by 2; cc0 1
+204550,Ninox scutulata,Brown Boobook,Aves,held-out unknown (never trained on),0,0,0,0,0,0,4,20,0,0,0,0,cc-by 6; cc-by-sa 5; cc-by-nc 4; cc-by-nc-sa 2; cc0 2; unknown 1
+367535,Psilopogon zeylanicus,Brown-headed Barbet,Aves,held-out unknown (never trained on),0,0,0,0,0,0,1,20,0,0,0,0,cc-by-nc 19; cc0 1
+2599,Alcedo atthis,Common Kingfisher,Aves,held-out unknown (never trained on),0,0,0,0,0,0,0,0,30,0,0,0,cc-by-nc 25; cc-by 3; cc0 2
+370399,Tyto javanica,Eastern Barn Owl,Aves,held-out unknown (never trained on),0,0,0,0,0,0,0,0,2,19,0,0,cc-by-nc 11; cc-by 7; cc-by-sa 1
+793155,Rubigula gularis,Flame-throated Bulbul,Aves,held-out unknown (never trained on),0,0,0,0,0,0,30,0,0,0,0,0,cc-by-nc 27; cc-by 3
+12007,Chloropsis aurifrons,Golden-fronted Leafbird,Aves,held-out unknown (never trained on),0,0,0,0,0,0,0,0,30,0,0,0,cc-by-nc 25; cc-by 4; cc0 1
+7724,Prinia hodgsonii,Gray-breasted Prinia,Aves,held-out unknown (never trained on),0,0,0,0,0,0,0,0,5,24,0,0,cc-by-nc 12; cc-by 11; cc-by-nc-sa 1
+201048,Treron affinis,Gray-fronted Green-Pigeon,Aves,held-out unknown (never trained on),0,0,0,0,0,0,30,0,0,0,0,0,cc-by-nc 25; cc-by 5
+880,Gallus sonneratii,Grey Junglefowl,Aves,held-out unknown (never trained on),0,0,0,0,0,0,30,0,0,0,0,0,cc-by-nc 28; cc-by 2
+96386,Cacomantis passerinus,Grey-bellied Cuckoo,Aves,held-out unknown (never trained on),0,0,0,0,0,0,1,21,0,0,0,0,cc-by-nc 20; cc-by-nc-sa 1
+145085,Turdus simillimus,Indian Blackbird,Aves,held-out unknown (never trained on),0,0,0,0,0,0,0,0,30,0,0,0,cc-by-nc 18; cc-by 10; cc0 1; unknown 1
+1904,Cuculus micropterus,Indian Cuckoo,Aves,held-out unknown (never trained on),0,0,0,0,0,0,1,19,0,0,0,0,cc-by-nc 15; cc-by 4
+144733,Oriolus kundoo,Indian Golden Oriole,Aves,held-out unknown (never trained on),0,0,0,0,0,0,0,0,5,21,0,0,cc-by-nc 18; cc-by 2; cc-by-sa 1
+14388,Pitta brachyura,Indian Pitta,Aves,held-out unknown (never trained on),0,0,0,0,0,0,4,19,0,0,0,0,cc-by-nc 17; cc-by 1; cc-by-nc-sa 1
+204559,Otus bakkamoena,Indian Scops-Owl,Aves,held-out unknown (never trained on),0,0,0,0,0,0,0,0,1,20,0,0,cc-by-nc 16; cc-by-nc-sa 1; unknown 1; cc0 1; cc-by-sa 1
+14869,Acridotheres fuscus,Jungle Myna,Aves,held-out unknown (never trained on),0,0,0,0,0,0,0,0,30,0,0,0,cc-by-nc 22; cc-by 7; cc-by-sa 1
+19871,Glaucidium radiatum,Jungle Owlet,Aves,held-out unknown (never trained on),0,0,0,0,0,0,4,20,0,0,0,0,cc-by-nc 12; cc-by 7; cc0 1
+1455922,Spilopelia senegalensis,Laughing Dove,Aves,held-out unknown (never trained on),0,0,0,0,0,0,3,22,0,0,0,0,cc-by-nc 18; cc-by 4
+497004,Microcarbo niger,Little Cormorant,Aves,held-out unknown (never trained on),0,0,0,0,0,0,0,0,30,0,0,0,cc-by-nc 30
+1507447,Chrysocolaptes socialis,Malabar Flameback,Aves,held-out unknown (never trained on),0,0,0,0,0,0,0,0,30,0,0,0,cc-by-nc 26; cc-by 2; cc0 1; cc-by-nc-sa 1
+18912,Psittacula columboides,Malabar Parakeet,Aves,held-out unknown (never trained on),0,0,0,0,0,0,30,0,0,0,0,0,cc-by-nc 24; cc-by 4; unknown 1; cc0 1
+145104,Sturnia blythii,Malabar Starling,Aves,held-out unknown (never trained on),0,0,0,0,0,0,0,0,30,0,0,0,cc-by-nc 25; cc-by 4; cc0 1
+59848,Myophonus horsfieldii,Malabar Whistling-Thrush,Aves,held-out unknown (never trained on),0,0,0,0,0,0,30,0,0,0,0,0,cc-by-nc 26; cc-by 3; cc0 1
+201215,Geokichla citrina,Orange-headed Thrush,Aves,held-out unknown (never trained on),0,0,0,0,0,0,0,0,30,0,0,0,cc-by-nc 25; cc0 3; cc-by 2
+13380,Dicaeum erythrorhynchos,Pale-billed Flowerpecker,Aves,held-out unknown (never trained on),0,0,0,0,0,0,4,21,0,0,0,0,cc-by-nc 15; cc-by 4; cc-by-sa 2
+68499,Psittacula cyanocephala,Plum-headed Parakeet,Aves,held-out unknown (never trained on),0,0,0,0,0,0,30,0,0,0,0,0,cc-by-nc 28; cc-by 2
+15093,Pellorneum ruficeps,Puff-throated Babbler,Aves,held-out unknown (never trained on),0,0,0,0,0,0,0,0,1,21,0,0,cc-by-nc 14; cc-by 7
+145092,Gracula indica,Southern Hill Myna,Aves,held-out unknown (never trained on),0,0,0,0,0,0,0,0,30,0,0,0,cc-by-nc 26; cc-by 4
+979677,Cyornis tickelliae,Tickell's Blue Flycatcher,Aves,held-out unknown (never trained on),0,0,0,0,0,0,0,0,30,0,0,0,cc-by-nc 26; cc-by 3; unknown 1
+14813,Sitta frontalis,Velvet-fronted Nuthatch,Aves,held-out unknown (never trained on),0,0,0,0,0,0,30,0,0,0,0,0,cc-by-nc 25; cc-by 4; cc-by-sa 1
+1289422,Argya affinis,Yellow-billed Babbler,Aves,held-out unknown (never trained on),0,0,0,0,0,0,2,22,0,0,0,0,cc-by-nc 18; cc-by 2; cc0 1; cc-by-sa 1
+45936,Funambulus pennantii,Five-striped Palm Squirrel,Mammalia,held-out unknown (never trained on),0,0,0,0,0,0,0,0,6,23,0,0,cc-by-nc 22; cc-by 1
+45937,Funambulus tristriatus,Jungle Palm Squirrel,Mammalia,held-out unknown (never trained on),0,0,0,0,0,0,0,0,2,20,0,0,cc-by-nc 12; cc-by 5; unknown 1; cc-by-nc-sa 1; cc-by-sa 1
+43446,Macaca silenus,Lion-tailed Macaque,Mammalia,held-out unknown (never trained on),0,0,0,0,0,0,29,0,0,0,0,0,cc-by-nc 18; unknown 7; cc-by 2; cc-by-nc-sa 1; cc0 1
+1071035,Semnopithecus hypoleucos,Malabar Sacred Langur,Mammalia,held-out unknown (never trained on),0,0,0,0,0,0,0,0,30,0,0,0,cc-by-nc 24; cc-by 5; cc0 1
+966799,Fowlea piscator,Chequered Keelback,Reptilia,held-out unknown (never trained on),0,0,0,0,0,0,30,0,0,0,0,0,cc-by-nc 25; cc0 3; unknown 1; cc-by 1
+1304706,Craspedocephalus gramineus,Common Bamboo Viper,Reptilia,held-out unknown (never trained on),0,0,0,0,0,0,0,0,30,0,0,0,cc-by-nc 26; cc-by 3; cc-by-nc-sa 1
+1161477,Ahaetulla farnsworthi,Farnsworth's Vine Snake,Reptilia,held-out unknown (never trained on),0,0,0,0,0,0,0,0,30,0,0,0,cc-by-nc 27; cc0 1; cc-by-sa 1; unknown 1
+29550,Lycodon travancoricus,Travancore Wolf Snake,Reptilia,held-out unknown (never trained on),0,0,0,0,0,0,30,0,0,0,0,0,cc-by-nc 27; cc-by 2; cc0 1
+31198,Draco dussumieri,Western Ghats Flying Lizard,Reptilia,held-out unknown (never trained on),0,0,0,0,0,0,0,0,30,0,0,0,cc-by-nc 23; cc-by 5; unknown 1; cc0 1

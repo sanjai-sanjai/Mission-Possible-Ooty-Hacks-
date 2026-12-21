@@ -1,0 +1,29 @@
+{
+ "id": "ext-2026-12-20",
+ "approved": "species list approved by the project owner on 2026-12-20 (Phase 3 of the species-model fix)",
+ "note": "Species added to the CURRENT vision species model by extending its head (warm start, all existing classes kept). Photos: iNaturalist research-grade, not captive, licence allow-list as in the original acquisition, at most per_user_cap photos per observer. The user's elephant test video is never used for training.",
+ "photos_per_species": 200,
+ "species": [
+  {"name": "Elephas maximus", "taxon_id": 43697, "place": "india", "dangerous": true},
+  {"name": "Loxodonta cyclotis", "taxon_id": 357910, "place": "global", "dangerous": true},
+  {"name": "Loxodonta africana", "taxon_id": 43694, "place": "global", "dangerous": true},
+  {"name": "Panthera pardus", "taxon_id": 41963, "place": "india", "dangerous": true},
+  {"name": "Panthera tigris", "taxon_id": 41967, "place": "india", "dangerous": true},
+  {"name": "Melursus ursinus", "taxon_id": 41651, "place": "india", "dangerous": true},
+  {"name": "Sus scrofa", "taxon_id": 42134, "place": "india", "dangerous": true},
+  {"name": "Naja naja", "taxon_id": 53492, "place": "india", "dangerous": true},
+  {"name": "Daboia russelii", "taxon_id": 30687, "place": "india", "dangerous": true},
+  {"name": "Bungarus caeruleus", "taxon_id": 96224, "place": "india", "dangerous": true},
+  {"name": "Python molurus", "taxon_id": 32150, "place": "india", "dangerous": false},
+  {"name": "Ptyas mucosa", "taxon_id": 28868, "place": "india", "dangerous": false},
+  {"name": "Canis familiaris", "taxon_id": 47144, "place": "india", "dangerous": false},
+  {"name": "Felis catus", "taxon_id": 118552, "place": "india", "dangerous": false},
+  {"name": "Bos taurus", "taxon_id": 74113, "place": "india", "dangerous": false},
+  {"name": "Rusa unicolor", "taxon_id": 75053, "place": "india", "dangerous": false}
+ ],
+ "dangerous_existing": [
+  {"name": "Bos gaurus", "taxon_id": 74111},
+  {"name": "Hypnale hypnale", "taxon_id": 68530},
+  {"name": "Craspedocephalus malabaricus", "taxon_id": 1304708}
+ ]
+}

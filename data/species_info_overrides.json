@@ -1,0 +1,19 @@
+{
+ "_how_to": "Add facts per taxon id. Every field you add must have an entry in 'sources'. Example below is a template only.",
+ "_template": {
+  "<taxon_id>": {
+   "habitat": "...",
+   "diet": "...",
+   "danger_level": "...",
+   "safety_advice": "...",
+   "sources": [
+    {
+     "field": "habitat, diet",
+     "source": "...",
+     "url": "https://..."
+    }
+   ]
+  }
+ },
+ "species": {}
+}

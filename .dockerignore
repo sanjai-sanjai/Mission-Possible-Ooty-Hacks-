@@ -1,0 +1,9 @@
+# Keep secrets and caches out of the Docker build context
+.env
+.env.*
+!.env.example
+**/__pycache__
+*.pyc
+.pytest_cache
+.git
+vendor

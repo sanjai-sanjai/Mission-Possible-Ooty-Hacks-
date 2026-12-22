@@ -1,0 +1,8 @@
+{
+ "name": "ssl",
+ "version": "v20261221-130853",
+ "choose": {
+  "audio": "frozen",
+  "vision": "ssl"
+ }
+}

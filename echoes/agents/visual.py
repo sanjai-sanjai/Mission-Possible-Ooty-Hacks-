@@ -58,7 +58,7 @@ class VisualAgent(Agent):
         from PIL import Image
 
         from ..ml.render import blur_regions, draw_boxes
-        from ..ml.vision.detector import Detector, nms_groups
+        from ..ml.vision.detector import Detector, detect_for_app
         from ..ml.vision.model import VisionModel
 
         data = Path(path).read_bytes()
@@ -71,7 +71,7 @@ class VisualAgent(Agent):
         det = Detector.get()
         act = image_activity_model()
         det_thr = float(act["detector_threshold"]) if act else 0.5
-        dets = nms_groups(det.detect(im))
+        dets, det_version = detect_for_app(im, det)  # active finder for animals, plus COCO for people
         all_animals = [d for d in dets if d["group"] == "animal" and d["score"] >= det_thr]
         animals = all_animals[:MAX_CROPS]
         pol = privacy_policy()
@@ -110,7 +110,7 @@ class VisualAgent(Agent):
                     hier=out["hier"], tokens=tok, biological_activity=bio, max_animal_score=max_animal,
                     detector_threshold=det_thr, bio_threshold=float(act["threshold"]) if act else None,
                     display=str(disp_path), boxes=boxes_path, labels=vm.labels, temperature=vm.T, version=vm.version,
-                    detector_version=det.version, privacy=dict(people_blurred=len(people), vehicles_blurred=len(blur_vehicles),
+                    detector_version=det_version, privacy=dict(people_blurred=len(people), vehicles_blurred=len(blur_vehicles),
                                                                person_min_score=pol["person_min_score"]))
 
     def explain(self, out: dict, region: int, cls: int, artefacts: Path) -> dict:

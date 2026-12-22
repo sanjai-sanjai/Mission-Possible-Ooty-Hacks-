@@ -7,12 +7,13 @@ P       = --profile $(PROFILE)
 
 .PHONY: help setup data-discover data-download data-validate preprocess create-splits embed train-audio train-vision \
         train-vision-activity train-ecology train-self-supervised train-fusion fit-open-set calibrate evaluate benchmark \
-        discover-patterns seed refresh-demo build-trends dataset-report registry-docs test run stop all train docker-build docker-up docker-down
+        discover-patterns seed refresh-demo build-trends dataset-report registry-docs test run stop all train ghost ghost-check docker-build docker-up docker-down
 
 help:
 	@echo "setup | data-discover data-download data-validate preprocess create-splits embed |"
 	@echo "train-audio train-vision train-vision-activity train-ecology train-self-supervised train-fusion |"
 	@echo "fit-open-set calibrate evaluate benchmark discover-patterns seed registry-docs | test run stop | all"
+	@echo "ghost ghost-check (PS2 bonus mission: Ghost Lens, offline, about 30 s)"
 	@echo "PROFILE=smoke|local|hackathon|research (default hackathon; smoke/local metrics are never final)"
 
 setup:
@@ -43,6 +44,8 @@ registry-docs:          ; $(ECHO) registry-docs $(P)
 test:                   ; $(ECHO) test $(P)
 run:                    ; $(ECHO) run $(P)
 stop:                   ; $(ECHO) stop $(P)
+ghost:                  ; $(PY) -m echoes.ghost.run && $(PY) -m echoes.ghost.docs
+ghost-check:            ; $(PY) -m echoes.ghost.run --check
 
 train: train-audio train-vision train-vision-activity train-ecology fit-open-set calibrate train-self-supervised train-fusion
 

@@ -177,6 +177,10 @@ DATASETS = [
      "weights not committed"),
     ("torchvision Faster R-CNN MobileNetV3 detector (COCO weights)", "https://pytorch.org/vision/stable/models.html",
      "BSD-3-Clause (code); COCO-trained weights", "PyTorch / torchvision", "weights not committed"),
+    ("MegaDetector V6 MDV6-apa-rtdetr-c animal detector (pretrained weights, exported to ONNX)",
+     "https://zenodo.org/records/15398270", "Apache-2.0 (PytorchWildlife model zoo; Zenodo record lists CC BY 4.0); "
+     "RT-DETRv2 code Apache-2.0", "Microsoft AI for Good Lab (Pytorch-Wildlife); RT-DETRv2 by W. Lv et al.",
+     "weights not committed"),
 ]
 DATASET_STEP = {DATASETS[0][0]: "inat", DATASETS[1][0]: "esc50", DATASETS[2][0]: "worldclim", DATASETS[3][0]: "camera_traps",
                 DATASETS[4][0]: "occurrences", DATASETS[5][0]: "gbif_taxonomy", DATASETS[6][0]: "gbif_ebird",

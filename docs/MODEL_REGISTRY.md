@@ -1,6 +1,6 @@
 # Model registry
 
-Generated 2026-12-21 15:15 by `make registry-docs` from `checkpoints/registry.json` and the model cards. Checkpoints live outside the repository (`$ECHOES_STORE/checkpoints`) and are verified by SHA-256 when loaded.
+Generated 2026-12-22 09:57 by `make registry-docs` from `checkpoints/registry.json` and the model cards. Checkpoints live outside the repository (`$ECHOES_STORE/checkpoints`) and are verified by SHA-256 when loaded.
 
 | Model | Champion | Versions | Key metrics (champion) | SHA-256 (first 12) |
 |---|---|---|---|---|
@@ -12,7 +12,7 @@ Generated 2026-12-21 15:15 by `make registry-docs` from `checkpoints/registry.js
 | fusion | `v20261220-085529` | 1 |  | `` |
 | novelty | `v20261220-081638` | 2 | image auroc 0.847, image aupr 0.673, image fpr95 0.604, image oscr 0.791 | `` |
 | ssl | `v20261221-130853` | 1 | audio knn_top1_known_test 0.697, audio few_shot5_unknown_val 0.737, audio unknown_auroc_knn_unknown_val 0.746, audio few_shot5_unknown_test 0.815 | `` |
-| vision-activity | `v20261219-203314` | 1 | activity_test_auroc 0.722, detector_test_ap50 0.462, detector_night_ap50 0.341 | `` |
+| vision-activity | `v20261222-092740` | 3 | activity_test_auroc 0.746, detector_test_ap50 0.885, detector_night_ap50 0.881, detector_validation_ap50 0.844 | `` |
 | vision-species | `v20261220-080520` | 3 | n 1261, top1 0.902, top5 0.976, macro_f1 0.883 | `9bd67229c60f` |
 
 ## Promotion history
@@ -32,6 +32,7 @@ Generated 2026-12-21 15:15 by `make registry-docs` from `checkpoints/registry.js
 - **novelty** 2026-12-20T03:24:41Z: v20261219-231959 → v20261220-081638 (fit-open-set)
 - **ssl** 2026-12-21T07:58:10Z: None → v20261221-130853 (initial champion)
 - **vision-activity** 2026-12-19T15:39:38Z: None → v20261219-203314 (initial champion)
+- **vision-activity** 2026-12-22T04:20:07Z: v20261219-203314 → v20261222-092740 (MegaDetector V6 (MDV6-apa-rtdetr-c) beats COCO on the validation camera locations: detector F1 0.83 vs 0.53, AP50 0.844 vs 0.414, exact animal count 0.813 vs 0.462, empty-frame model AUROC 0.703 vs 0.630. COCO still runs for people and vehicles so blurring is never weaker.)
 - **vision-species** 2026-12-19T17:49:56Z: None → v20261219-225403 (initial champion)
 - **vision-species** 2026-12-20T02:46:37Z: v20261219-225403 → v20261220-080520 (Phase 3: 67 -> 83 species, head extended from v20261219-225403 (frozen backbone); test top-1 existing 0.892 vs 0.897, added 0.912)
 
@@ -71,7 +72,7 @@ Generated 2026-12-21 15:15 by `make registry-docs` from `checkpoints/registry.js
 - **better on unknown-validation clustering**: {"audio": "frozen", "vision": "ssl"}
 - **use**: evaluation only. Nothing in the analysis path loads it, and discovery clusters the frozen embeddings; results in `reports/training/self_supervised.json`
 
-### vision-activity `v20261219-203314`
+### vision-activity `v20261222-092740`
 
 - **data**: Caltech Camera Traps subset, split by camera location
 

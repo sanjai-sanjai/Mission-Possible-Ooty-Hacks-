@@ -326,7 +326,7 @@ class Orchestrator:
                                       phash=out["phash"], privacy=out["privacy"], detector=out["detector_version"],
                                       detector_threshold=out["detector_threshold"], bio_threshold=out["bio_threshold"],
                                       biological_activity=out["biological_activity"], people=out["people"],
-                                      vehicles=out["vehicles"])
+                                      vehicles=out["vehicles"], animal_count=out.get("animal_count"))
                 for r in out["region_results"]:
                     s.add(db.Detection(observation_id=obs_id, media_id=images[k].id, bbox=r["bbox"],
                                        detector_label=r["detector_label"] or r["kind"], detector_score=r["detector_score"],

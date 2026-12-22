@@ -71,19 +71,20 @@ function imageCard(m, dets, expls) {
   const mine = dets.filter(d => d.media_id === m.id && d.bbox && d.detector_label !== "whole_frame");
   mine.forEach((d, i) => {
     const [x, y, w, hh] = d.bbox;
-    frame.append(h("div", { class: "box", style: { left: `${x * 100}%`, top: `${y * 100}%`, width: `${w * 100}%`, height: `${hh * 100}%` } },
-      h("span", {}, `${i + 1} ${d.detector_label} ${fmt.p(d.detector_score)}`)));
+    frame.append(h("div", { class: `box ${d.group ? "g-" + d.group : ""}`, style: { left: `${x * 100}%`, top: `${y * 100}%`, width: `${w * 100}%`, height: `${hh * 100}%` } },
+      h("span", {}, d.label || `${i + 1} ${d.detector_label} ${fmt.p(d.detector_score)}`)));
   });
+  const counts = m.counts && m.counts.total ? h("div", { class: "note" }, h("b", {}, "Animals in this picture: "), m.counts.text) : null;
   const q = m.quality || {};
   const heat = dets.find(d => d.media_id === m.id && d.heatmap);
   const ex = expls.find(e => e.modality === "image");
-  return card("Image", h("div", { class: "stack" }, frame,
+  return card("Image", h("div", { class: "stack" }, frame, counts,
     h("div", { class: "row small" }, h("span", { class: "chip" }, `${m.width || "?"}×${m.height || "?"}`),
       h("span", { class: "chip" }, `blur var ${fmt.n(q.blur_laplacian_var)}`), q.low_light ? h("span", { class: "chip warn" }, "low light") : null,
       q.monochrome ? h("span", { class: "chip" }, "infrared / monochrome") : null,
       m.people ? h("span", { class: "chip" }, `${m.people} person(s) blurred`) : null,
       m.biological_activity != null ? h("span", { class: "chip" }, `animal-present score ${fmt.p(m.biological_activity)} (threshold ${fmt.p(m.bio_threshold)})`) : null),
-    mine.length ? table([{ label: "#", render: r => String(mine.indexOf(r) + 1) }, { label: "Detector", render: r => `${r.detector_label} ${fmt.p(r.detector_score)}` },
+    mine.length ? table([{ label: "Animal", render: r => r.label || String(mine.indexOf(r) + 1) }, { label: "Detector", render: r => `${r.detector_label} ${fmt.p(r.detector_score)}` },
       { label: "Decision", render: r => cat(r.category) }, { label: "Best match", render: r => r.species && r.species[0] ? `${r.species[0].common || r.species[0].name} ${fmt.p(r.species[0].probability)}` : "—" },
       { label: "Novelty", render: r => fmt.f(r.novelty, 2), num: true }], mine) : h("div", { class: "faint" }, "No animal boxes above the fitted detector threshold; the whole frame was analysed."),
     heat ? h("div", { class: "stack" }, h("h3", {}, "Where the model looked (integrated gradients, model's centre crop)"),

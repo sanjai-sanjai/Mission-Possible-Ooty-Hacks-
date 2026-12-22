@@ -73,7 +73,8 @@ PAGES.live = {
         else {
           const name = r.decision === "KNOWN_SPECIES" ? (r.common || r.species) : r.decision === "UNFAMILIAR_BIOLOGICAL_PATTERN" ? "Unfamiliar pattern" :
             PRESENT(r) ? ANIMAL_UNCERTAIN : NO_ANIMAL;
-          label.append(h("b", {}, name), r.decision === "KNOWN_SPECIES" ? h("span", {}, ` ${fmt.p(r.confidence, 0)}`) : "", r.dangerous ? h("span", { class: "danger-badge" }, "⚠ Dangerous") : "");
+          label.append(h("b", {}, name), r.decision === "KNOWN_SPECIES" ? h("span", {}, ` ${fmt.p(r.confidence, 0)}`) : "", r.dangerous ? h("span", { class: "danger-badge" }, "⚠ Dangerous") : "",
+            r.counts && r.counts.total ? h("span", { class: "live-count" }, r.counts.text) : "");
         }
       }
       drawBoxes(overlay, Live.video, Live.on ? r : null);
@@ -114,9 +115,10 @@ function drawBoxes(cv, video, r) {
     if (!a.bbox) continue;
     const [x, y, w, hh] = a.bbox;
     const known = a.category === "KNOWN_SPECIES";
-    g.strokeStyle = known ? (r.dangerous ? "#dc3c3d" : "#66c08a") : "#e76624"; g.lineWidth = 2;
+    g.strokeStyle = known ? (r.dangerous && a.taxon_id === r.taxon_id ? "#dc3c3d" : "#66c08a") : a.group === "unfamiliar" ? "#b892ff" : "#e76624"; g.lineWidth = 2;
     g.strokeRect(ox + x * dw, oy + y * dh, w * dw, hh * dh);
-    const txt = `${known ? (a.common || a.species) : CAT_LABEL[a.category] || "animal"}${a.confidence != null ? " " + fmt.p(a.confidence, 0) : ""}`;
+    // "Tiger 2": the per-picture label from the server (services/counting.py); never a name the decision did not give
+    const txt = `${a.label || (known ? (a.common || a.species) : CAT_LABEL[a.category] || "animal")}${known && a.confidence != null ? " " + fmt.p(a.confidence, 0) : ""}`;
     g.font = "600 13px system-ui, sans-serif";
     const tw = g.measureText(txt).width + 10;
     g.fillStyle = "rgba(11,15,13,.85)"; g.fillRect(ox + x * dw, Math.max(0, oy + y * dh - 20), tw, 20);

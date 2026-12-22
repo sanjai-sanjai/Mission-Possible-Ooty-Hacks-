@@ -13,6 +13,7 @@ import time
 from pathlib import Path
 
 from ..ml.decision import KNOWN, NOISE
+from .counting import label_regions
 
 _lock = threading.Lock()
 
@@ -74,12 +75,24 @@ def analyze_image(path, artefacts) -> dict:
         return dict(status="failed", error=f"decision failed: {e!r}")
     regions = [_region(x) for x in out["region_results"]]
     b = _region(best)
+    animals = [x for x in regions if x["kind"] == "animal_detection"]
+    n_boxes = int(out.get("animal_count", len(out["animals"])))  # detector boxes, before the crop cap
+    counts = label_regions(animals, n_boxes)  # "Tiger 1", "Tiger 2" ... and per-species counts; decisions unchanged
+    boxes = out.get("boxes")
+    if animals and out.get("display"):
+        try:  # redraw the boxes picture with the labels (the agent drew it before the decisions existed)
+            from PIL import Image
+
+            from ..ml.render import draw_boxes
+
+            boxes = draw_boxes(Image.open(out["display"]), animals, Path(out["boxes"]))
+        except Exception:  # the unlabelled picture from the agent stays
+            pass
     return dict(status="completed", decision=b["category"], taxon_id=b["taxon_id"], species=b["species"],
                 common=b["common"], confidence=b["confidence"], best=b, regions=regions,
-                animals=[x for x in regions if x["kind"] == "animal_detection"],
-                animal_count=int(out.get("animal_count", len(out["animals"]))),  # detector boxes, before the crop cap
+                animals=animals, animal_count=n_boxes, counts=counts,
                 quality=dict(sharpness=_f(out["quality"]["blur_laplacian_var"]), brightness=_f(out["quality"]["brightness"])),
-                people_blurred=out["privacy"]["people_blurred"], display=out.get("display"), boxes=out.get("boxes"),
+                people_blurred=out["privacy"]["people_blurred"], display=out.get("display"), boxes=boxes,
                 model=dict(vision=out.get("version"), detector=out.get("detector_version")),
                 latency_ms=round((time.time() - t0) * 1000))
 

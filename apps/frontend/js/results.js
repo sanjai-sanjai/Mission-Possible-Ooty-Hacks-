@@ -136,7 +136,8 @@ function renderVisitResult(v) {
         src ? h("img", { src, alt: `Frame at ${fmtSec(f.time_s)}`, loading: "lazy" }) : h("div", { class: "noimg" }, "frame"),
         h("div", { class: "frame-meta" }, h("span", { class: "mono" }, fmtSec(f.time_s)),
           h("b", {}, frameLabel(f)),
-          f.status === "completed" ? h("span", {}, conf(f.confidence)) : null));
+          f.status === "completed" ? h("span", {}, conf(f.confidence)) : null),
+        f.counts && f.counts.total ? h("div", { class: "frame-count small" }, f.counts.text) : null);
     })));
     const sp = im.species || [];
     imgBody.append(sp.length ? h("div", { class: "small" }, "Named in frames: ", sp.map(s => `${spName(s)} (${s.count}, best ${fmt.p(s.best_confidence, 0)})`).join(" · "))
@@ -184,6 +185,7 @@ function renderVisitResult(v) {
     if (vs) {
       (vs.species || []).forEach(s => vdBody.append(h("div", { class: "small" }, h("b", {}, spName(s)), ` · named in ${s.frames} frame(s) · ${visibleText(s.max_visible, s.max_visible_at_s)} · best ${fmt.p(s.best_confidence, 0)}`)));
       vdBody.append(h("div", { class: "small" }, `Animals detected in ${vs.frames_with_animals} of ${vs.frames_analysed} frames · ${visibleText(vs.max_animals_visible, vs.max_animals_at_s)}`));
+      if (vs.busiest_frame && vs.busiest_frame.counts) vdBody.append(h("div", { class: "small" }, h("button", { class: "linkish", type: "button", onclick: () => seek(vs.busiest_frame.time_s) }, `Busiest frame (${fmtSec(vs.busiest_frame.time_s)})`), `: ${vs.busiest_frame.counts.text}`));
       if ((vs.review || []).length) vdBody.append(h("div", { class: "note warn" }, "Needs review: ", vs.review.map(s => h("button", { class: "linkish", type: "button", onclick: () => seek(s.first_s) }, `${spName(s)} at ${fmtSec(s.first_s)} (${s.review_reason}, best ${fmt.p(s.best_confidence, 0)})`))));
       if ((vs.reasons || []).length) vdBody.append(h("details", { class: "why" }, h("summary", {}, "Evidence"), h("ul", {}, vs.reasons.map(x => h("li", {}, x)))));
     }

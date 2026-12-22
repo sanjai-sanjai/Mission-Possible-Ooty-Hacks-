@@ -26,7 +26,7 @@ gaps are in [docs/BLOCKERS.md](docs/BLOCKERS.md).
   - Splits are grouped by observer and near-duplicate cluster, and audited for leakage.
 - **B. Recognition:**
   - **Acoustic:** Perch 2 windows feed multi-label species heads (overlapping calls), a biological-activity detector, an environmental-sound classifier and spectral denoising.
-  - **Visual:** BioCLIP 2 with a trained species head for 83 species (fine-tuning the last BioCLIP block was also trained and compared; the frozen-backbone head scored higher on validation and was kept), a detector that finds animals, people and vehicles, a measured image-quality model, and an empty-frame model for camera traps.
+  - **Visual:** BioCLIP 2 with a trained species head for 83 species (fine-tuning the last BioCLIP block was also trained and compared; the frozen-backbone head scored higher on validation and was kept), MegaDetector V6 (a camera-trap detector) to find animals, the COCO detector together with MegaDetector to find people and vehicles for blurring, a measured image-quality model, and an empty-frame model for camera traps.
 - **C. Multimodal reasoning:**
   - Coverage-aware reliability fusion over the union of image and audio label spaces, with an ecological prior.
   - Conflicts are classified and reported.
@@ -68,7 +68,9 @@ make stop
 - installs the pinned requirements;
 - writes random admin and researcher API keys to `.env`, which is git-ignored;
 - migrates the database;
-- downloads BioCLIP 2, Perch 2 (ONNX) and the COCO detector weights, checking their SHA-256 checksums.
+- downloads BioCLIP 2, Perch 2 (ONNX) and the COCO detector weights, checking their SHA-256 checksums;
+- downloads the MegaDetector V6 weights (MDV6-apa-rtdetr-c, Zenodo, MD5 checked) and converts them to ONNX with
+  `scripts/export_megadetector.py`, using the Apache-2.0 RT-DETRv2 code from the PytorchWildlife wheel (unpacked, not installed).
 
 All large files live in `$ECHOES_STORE` (default `~/echoes-store`), never in the repository.
 
@@ -126,6 +128,7 @@ The verified run used the `docker run` form, with a copy of the database. Script
 | 9 | History | One folder per visit or upload (`<Species>_<YYYY-MM-DD_HH-MM-SS>` or `Unidentified_…`) with screenshot, video, frames, audio and `result.json`; search, sort, filter, download, delete |
 | 10 | Alerts | Choose dangerous species, alarm (test, stop, mute, volume, acknowledge), alert list with unread count on the tab |
 | 11 | Species info | Fact sheets for the species the models can name: licensed photo and sound with credit, sourced facts, "Not available" where there is no source |
+| 12 | Ghost Lens | PS2 bonus mission, the Ghost Population: what is truly disappearing, not merely no longer detected. Real losses and gains versus ghosts of recorder outages and F2 firmware, with an exact 16-story probability per site and species, a Trend Autopsy, Firmware Twins, a held-out check and a live field-check plan. See [docs/ghost/README.md](docs/ghost/README.md) |
 
 The former tabs Biodiversity analytics, Investigation centre, Training centre, Dataset management and Transparency
 were removed from the navigation on 2026-12-19. Every backend API they used
@@ -145,6 +148,7 @@ real files, run `.\make.ps1 dataset-report` and open, in the store's `reports/da
 
 - **One analysis service:** `echoes/services/media.py` (`analyze_media`) is the only entry point. It calls the existing agents and the orchestrator's own decision functions, and changes no model, threshold or label. The live camera and uploaded videos both use it, and their results render with the same components (`apps/frontend/js/results.js`).
 - **Videos become photos:** one frame per second is analysed across the whole video (up to 240, spread evenly over longer videos; settings `video_sample_every_s`, `video_timeline_max_frames`), and blurred or dark frames are skipped. Every detected animal in a frame (up to 24) is cropped and classified separately. The 12 clearest, non-duplicate frames form the gallery. The audio track is converted to mono 32 kHz WAV for the sound model. The original file is never modified.
+- **Numbering and counts:** every animal box gets a label such as "Tiger 1", "Tiger 2", numbered left to right per species (`echoes/services/counting.py`). Only boxes the open-set policy names as a known species get a species name; the rest are counted as "Unfamiliar animal", "Animal (not sure)" or too small to name. Each picture shows a line such as "Tiger: 2, Chital: 1. Total 3 animals" on Live, upload results, video frames and the observation page, and a video shows its busiest frame. This groups the existing per-box decisions and changes none of them.
 - **Across frames:** a species is reported when the existing open-set policy named it in at least `video_min_support_frames` frames (default 2). Frames that did not name it never count against it, and a species named in fewer frames is listed under "Needs review". Counts are the largest number visible in a single frame, never a sum over frames.
 - **Combining:** the existing fusion and final decision run on the best frames and the audio, through a normal observation. Visits therefore also appear in tabs 1–7, and unfamiliar patterns appear in Unknown discovery.
 - **Steps:** Uploading → Extracting → Images | Audio | Video → Combining results → Saved. Each step shows waiting, processing, completed, skipped or failed, and failed steps can be retried. There is no separate video model: the Video card's timeline comes from frames across the whole clip analysed as photos.
@@ -184,6 +188,19 @@ It runs after species detection, in the background, under a timeout. A slow or f
 
 Everything else (habitat, diet, features, danger level, safety advice) stays "Not available" until someone adds it, with a source, to `data/species_info_overrides.json`. Facts without a source are ignored.
 
+## Ghost Lens (PS2 bonus mission)
+
+`.\make.ps1 ghost` (or `make ghost`) cleans the six mission CSVs and fits the detection and occupancy models on CAL
+sites only. It then writes every result to `data/ghost_out/` and `docs/ghost/RESULTS.md`: offline, about 30 seconds.
+`.\make.ps1 run` then shows the **Ghost Lens** tab.
+
+On the 60 BLIND sites it finds 91 real losses, 64 of them hidden from naive counting by late false alarms. It also finds
+30 ghost declines and 47 ghost increases. On held-out CAL sites, presence is right 91.5% of the time against 74.2% for
+naive counting, and 0 of 30 species trends point the wrong way, against 10 for naive counting.
+
+Method, API and tests: [docs/ghost/README.md](docs/ghost/README.md). Honest metrics and weaknesses:
+[docs/ghost/MODEL_CARD.md](docs/ghost/MODEL_CARD.md). Demo script: [docs/ghost/DEMO.md](docs/ghost/DEMO.md).
+
 ## Architecture in one paragraph
 
 - **API:** FastAPI with a SQLite database (WAL mode; PostgreSQL also works), migrated with Alembic.
@@ -214,6 +231,7 @@ echoes/ml         models, training utilities, open-set, calibration, fusion, eco
 echoes/pipelines  make-target entry points (acquire, prepare, embed, train, openset, fusion, discover, evaluate, serve)
 echoes/api        FastAPI app, security, job queue, live/history/alerts router (live.py)
 echoes/services   analyzeMedia, video extraction, History visits, alerts, settings, species info, behaviour slot
+echoes/ghost      Ghost Lens (PS2 bonus mission): cleaning, detection model, 16 stories, twins, autopsy, labels, planner
 apps/frontend     dashboard (vanilla JS)
 migrations        Alembic schema
 configs           profiles and priority weights

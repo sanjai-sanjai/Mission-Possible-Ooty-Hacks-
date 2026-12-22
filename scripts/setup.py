@@ -5,6 +5,9 @@ Pretrained weights (public, licensed for this use):
   BioCLIP 2      https://huggingface.co/imageomics/bioclip-2      MIT
   Perch 2 (ONNX) https://huggingface.co/justinchuby/Perch-onnx    Apache-2.0 (conversion of google/perch v2)
   Detector       torchvision fasterrcnn_mobilenet_v3_large_fpn     BSD-3-Clause (COCO weights)
+  MegaDetector   MDV6-apa-rtdetr-c, Zenodo record 15398270          Apache-2.0 (model zoo) / CC BY 4.0 (record);
+                 exported to ONNX by scripts/export_megadetector.py with the RT-DETRv2 code (Apache-2.0) bundled in
+                 the PytorchWildlife 1.3.1 wheel (MIT), which is unpacked, never installed
 """
 from __future__ import annotations
 
@@ -30,6 +33,7 @@ WEIGHTS = [  # (relative path in $ECHOES_STORE/models, hub repo, file, sha256)
      "e4d5c0397d8fb08bf90c6b13a34810af53504faad927e472fcc567793c9de057"),
 ]
 DETECTOR_SHA = "fb6a3cc702b1df54c18a44b26708cd083614211062d0c36d2ca7bf9270df3533"
+MD_ONNX_SHA = "1df3980e4403dd38265bc27203f8f6c82456741b51a3f7324a9be2bd0acc95d0"  # sha256 of the exported ONNX used for the reports (torch 2.14.1, opset 17)
 
 
 def sha256(p: Path) -> str:
@@ -125,6 +129,49 @@ def weights(skip_download: bool):
         print("MISSING  detector weights")
 
 
+def megadetector(skip_download: bool):
+    """MegaDetector V6 ONNX: download the weights (MD5 checked against Zenodo), unpack the PytorchWildlife wheel into
+    a temporary folder for its RT-DETRv2 code, export and compare ONNX with PyTorch (scripts/export_megadetector.py)."""
+    step("MegaDetector V6 (camera-trap animal / person / vehicle detector)")
+    import tempfile
+    import urllib.request
+    import zipfile
+
+    from echoes.config import MODELS
+
+    onnx = MODELS / "megadetector" / "MDV6-apa-rtdetr-c.onnx"
+    if onnx.exists():
+        h = sha256(onnx)
+        print("ok       megadetector" if h == MD_ONNX_SHA else
+              f"ok       megadetector (checksum {h[:12]} differs from the pinned {MD_ONNX_SHA[:12]}: exported with another "
+              "torch version; the parity check is in MDV6-apa-rtdetr-c.json)")
+        return
+    if skip_download:
+        print("MISSING  megadetector (run without --no-download); ECHOES keeps the COCO detector until it is built")
+        return
+    sys.path.insert(0, str(REPO / "scripts"))
+    import export_megadetector as ex
+
+    w = MODELS / "megadetector" / "MDV6-apa-rtdetr-c.pth"
+    w.parent.mkdir(parents=True, exist_ok=True)
+    if not w.exists():
+        req = urllib.request.Request(ex.ZENODO_URL, headers={"User-Agent": "EchoesSetup/1.0 (offline wildlife monitor)"})
+        with urllib.request.urlopen(req, timeout=60) as r, open(w.with_suffix(".part"), "wb") as f:
+            while b := r.read(1 << 20):
+                f.write(b)
+        w.with_suffix(".part").replace(w)
+    if ex.digest(w, "md5") != ex.WEIGHTS_MD5:
+        print("WARNING  megadetector weights MD5 differs from Zenodo; not exported")
+        return
+    with tempfile.TemporaryDirectory() as t:
+        subprocess.check_call([sys.executable, "-m", "pip", "download", "PytorchWildlife==1.3.1", "--no-deps", "-d", t])
+        whl = next(Path(t).glob("*.whl"))
+        src = Path(t) / "src"
+        zipfile.ZipFile(whl).extractall(src)
+        subprocess.check_call([sys.executable, str(REPO / "scripts" / "export_megadetector.py"), "--pw-src", str(src)])
+    print("fetched  megadetector" + (" (checksum verified)" if sha256(onnx) == MD_ONNX_SHA else ""))
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--no-install", action="store_true")
@@ -137,6 +184,7 @@ def main():
     from echoes import config  # noqa: F401  (loads .env)
     store_and_db()
     weights(a.no_download)
+    megadetector(a.no_download)
     print("\nNext: make data-download, then the stages in README.md (or `make all`).")
 
 

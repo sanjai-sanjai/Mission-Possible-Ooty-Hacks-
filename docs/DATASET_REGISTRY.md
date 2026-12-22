@@ -1,6 +1,6 @@
 # Dataset registry
 
-Generated 2026-12-21 15:15 by `make registry-docs` from the acquisition log and the validated inventory. Raw data is stored outside the repository and is not committed.
+Generated 2026-12-22 09:57 by `make registry-docs` from the acquisition log and the validated inventory. Raw data is stored outside the repository and is not committed.
 
 | Source | Licence | Attribution | Redistribution | Acquisition status |
 |---|---|---|---|---|
@@ -15,6 +15,7 @@ Generated 2026-12-21 15:15 by `make registry-docs` from the acquisition log and 
 | [Perch 2 bioacoustic model (pretrained weights)](https://www.kaggle.com/models/google/bird-vocalization-classifier) | Apache 2.0 | Google Research | weights not committed | model weights |
 | [BioCLIP 2 vision model (pretrained weights)](https://huggingface.co/imageomics/bioclip-2) | MIT | Imageomics Institute | weights not committed | model weights |
 | [torchvision Faster R-CNN MobileNetV3 detector (COCO weights)](https://pytorch.org/vision/stable/models.html) | BSD-3-Clause (code); COCO-trained weights | PyTorch / torchvision | weights not committed | model weights |
+| [MegaDetector V6 MDV6-apa-rtdetr-c animal detector (pretrained weights, exported to ONNX)](https://zenodo.org/records/15398270) | Apache-2.0 (PytorchWildlife model zoo; Zenodo record lists CC BY 4.0); RT-DETRv2 code Apache-2.0 | Microsoft AI for Good Lab (Pytorch-Wildlife); RT-DETRv2 by W. Lv et al. | weights not committed | model weights |
 
 ## Acquisition log
 

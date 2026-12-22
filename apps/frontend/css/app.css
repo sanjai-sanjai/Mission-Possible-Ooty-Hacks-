@@ -146,6 +146,9 @@ tr.click:hover td { background: var(--surface-2); }
 .media-frame img { max-width: 100%; display: block; border-radius: 8px; }
 .media-frame .box { position: absolute; border: 2px solid #f2c94c; border-radius: 3px; pointer-events: none; }
 .media-frame .box span { position: absolute; top: -20px; left: -2px; background: #f2c94c; color: #111; font-size: 11px; padding: 1px 5px; border-radius: 3px; white-space: nowrap; }
+.media-frame .box.g-species { border-color: #3ee08f; } .media-frame .box.g-species span { background: #3ee08f; }
+.media-frame .box.g-unfamiliar { border-color: #b892ff; } .media-frame .box.g-unfamiliar span { background: #b892ff; }
+.media-frame .box.g-unsure { border-color: #ffb547; } .media-frame .box.g-unsure span { background: #ffb547; }
 .spectro { width: 100%; border-radius: 8px; display: block; image-rendering: auto; }
 .wave { background: var(--page); border-radius: 8px; padding: 6px; }
 .tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); margin-bottom: 14px; flex-wrap: wrap; }
@@ -210,6 +213,9 @@ label.inline { display: inline-flex; align-items: center; gap: 6px; }
 .live-off { position: absolute; inset: 0; display: grid; place-items: center; color: var(--ink-3); z-index: 1; }
 .live-label { position: absolute; left: 10px; bottom: 10px; z-index: 3; display: flex; gap: 8px; align-items: center; background: rgba(11,15,13,.82); padding: 6px 10px; border-radius: 8px; font-size: 14px; }
 .live-label:empty { display: none; }
+.live-label { flex-wrap: wrap; max-width: calc(100% - 20px); }
+.live-count { flex-basis: 100%; font-size: 12.5px; color: #cfd8d3; }
+.frame-count { padding: 0 6px 6px; color: var(--muted, #9aa59f); }
 .rec { position: absolute; top: 10px; right: 10px; z-index: 3; display: flex; gap: 7px; align-items: center; background: rgba(11,15,13,.82); padding: 5px 10px; border-radius: 8px; color: #ff8d8e; font-weight: 700; font-size: 13px; }
 .rec-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--critical); animation: pulse 1s ease-in-out infinite; }
 #live-holder { position: fixed; width: 1px; height: 1px; overflow: hidden; left: -10px; top: -10px; }

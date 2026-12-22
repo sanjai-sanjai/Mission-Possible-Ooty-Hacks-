@@ -211,7 +211,7 @@ def test_display_copy_blurs_people_and_vehicles_per_policy(tmp_path, monkeypatch
     boxes = dict(person=[0.05, 0.10, 0.25, 0.50], vehicle=[0.60, 0.50, 0.30, 0.30], weak_person=[0.35, 0.10, 0.15, 0.30])
 
     class FakeDetector:
-        version = "stand-in"
+        name, version = "coco", "stand-in"  # as the COCO finder: no second finder runs
 
         def detect(self, im):
             return [dict(group="person", label="person", score=0.90, bbox=boxes["person"]),

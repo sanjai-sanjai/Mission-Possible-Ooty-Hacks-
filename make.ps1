@@ -16,6 +16,8 @@ $groups = @{
 }
 function Invoke-Target([string]$t) {
     if ($t -eq "setup") { & $Python scripts/setup.py --dev; if ($LASTEXITCODE) { exit $LASTEXITCODE }; return }
+    if ($t -eq "ghost") { & $Python -m echoes.ghost.run; if ($LASTEXITCODE) { exit $LASTEXITCODE }; & $Python -m echoes.ghost.docs; if ($LASTEXITCODE) { exit $LASTEXITCODE }; return }
+    if ($t -eq "ghost-check") { & $Python -m echoes.ghost.run --check; if ($LASTEXITCODE) { exit $LASTEXITCODE }; return }
     if ($t -eq "seed") { $t = "seed-demo" }
     if ($groups.ContainsKey($t)) { foreach ($s in $groups[$t]) { Invoke-Target $s }; return }
     if ($cli -contains $t -or $t -eq "seed-demo") {
@@ -24,6 +26,6 @@ function Invoke-Target([string]$t) {
         if ($LASTEXITCODE) { Write-Host "$t failed (exit $LASTEXITCODE)"; exit $LASTEXITCODE }
         return
     }
-    Write-Host "targets: setup $($cli -join ' ') seed train all"
+    Write-Host "targets: setup $($cli -join ' ') seed train all ghost ghost-check"
 }
 Invoke-Target $Target

@@ -301,7 +301,9 @@ def benchmark(profile, args):
     im = Image.fromarray((rng.random((768, 1024, 3)) * 255).astype(np.uint8))  # timing only: content irrelevant
     w = (rng.standard_normal((8, 160000)) * 0.05).astype(np.float32)
     timeit("image: BioCLIP forward + species head (1 image)", lambda: vm.from_tokens(vm.tokens([im])), 10)
-    timeit("image: animal/person detector (1 image)", lambda: det.detect(im), 10)
+    from ..ml.vision.detector import detect_for_app
+
+    timeit("image: animal/person detector (1 image)", lambda: detect_for_app(im, det), 10)
     timeit("audio: Perch 2 (8 windows = 40 s)", lambda: perch.run(w), 10)
     rep = dict(latency=lat, rss_after_models_mb=proc.memory_info().rss / 2**20, rss_before_mb=rss0 / 2**20,
                note="synthetic inputs are used only to time computation; accuracy is never measured on them")

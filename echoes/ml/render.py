@@ -64,14 +64,41 @@ def blur_regions(im: Image.Image, boxes_px: list, radius: float = 18) -> Image.I
     return im
 
 
+BOX_COLOURS = {"species": (62, 224, 143), "unfamiliar": (184, 146, 255), "unsure": (255, 181, 71)}
+
+
+@lru_cache(maxsize=8)
+def _font(size: int):
+    from PIL import ImageFont
+
+    try:
+        return ImageFont.load_default(size=size)
+    except TypeError:  # Pillow without FreeType sizes
+        return ImageFont.load_default()
+
+
 def draw_boxes(im: Image.Image, dets: list, out: Path) -> str:
-    im = im.copy()
+    """Animal boxes on the display copy. A box with a "label" (from services/counting.py, e.g. "Tiger 2") gets that
+    label in a chip above it, coloured by its group; boxes without one get their position number."""
+    im = im.copy().convert("RGB")
     d = ImageDraw.Draw(im)
     W, H = im.size
+    lw = max(2, max(W, H) // 400)
+    f = _font(max(12, max(W, H) // 55))
     for k, det in enumerate(dets):
         x, y, w, h = det["bbox"]
-        d.rectangle([x * W, y * H, (x + w) * W, (y + h) * H], outline=(255, 214, 64), width=max(2, W // 300))
-        d.text((x * W + 4, y * H + 2), f"{k + 1}", fill=(255, 214, 64))
+        col = BOX_COLOURS.get(det.get("group"), (255, 214, 64))
+        b = [x * W, y * H, (x + w) * W, (y + h) * H]
+        d.rectangle(b, outline=(20, 24, 22), width=lw + 2)
+        d.rectangle(b, outline=col, width=lw)
+        text = det.get("label") or f"{k + 1}"
+        tb = d.textbbox((0, 0), text, font=f)
+        tw, th = tb[2] - tb[0], tb[3] - tb[1]
+        pad = max(3, th // 4)
+        ty = b[1] - th - 2 * pad if b[1] - th - 2 * pad >= 0 else b[1]
+        tx = min(max(0, b[0]), max(0, W - tw - 2 * pad))
+        d.rectangle([tx, ty, tx + tw + 2 * pad, ty + th + 2 * pad], fill=col)
+        d.text((tx + pad - tb[0], ty + pad - tb[1]), text, fill=(20, 24, 22), font=f)
     out.parent.mkdir(parents=True, exist_ok=True)
     im.save(out, quality=88)
     return str(out)

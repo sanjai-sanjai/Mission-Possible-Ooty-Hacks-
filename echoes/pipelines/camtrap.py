@@ -3,7 +3,12 @@
 * animal detector evaluation: class-agnostic animal boxes, AP@0.5, precision/recall at the fitted threshold,
   separately for day colour and night infrared frames;
 * image biological-activity model (empty frame vs animal present): logistic regression on the BioCLIP embedding
-  plus the detector's best animal score. Split by camera location (train / validation / test locations).
+  plus the detector's best animal score. Split by camera location (train / validation / test locations);
+* animal counting: boxes at the fitted threshold against the number of annotated animals per frame.
+
+Either detector can be fitted (`train-vision-activity --detector coco|megadetector`); the model records which one it
+was fitted with and ECHOES then runs that detector (ml/vision/detector.py). MegaDetector was trained on large public
+camera-trap collections that may include Caltech Camera Traps, so its numbers here can be optimistic.
 """
 from __future__ import annotations
 
@@ -34,7 +39,7 @@ def embed_cct(force: bool = False) -> dict:
 
     torch.set_num_threads(int(os.environ.get("ECHOES_TORCH_THREADS", max(1, (os.cpu_count() or 4) - 2))))
     sel = json.loads((RAW / "cct" / "selection.json").read_text(encoding="utf8"))
-    bc, det = BioCLIP.get(), Detector.get()
+    bc, det = BioCLIP.get(), Detector.get("coco")  # cct.npz keeps COCO detections; others: cct_detections()
     ids, embs, dets, quals, ok = [], [], [], [], []
     t0 = time.time()
     for i, r in enumerate(sel):
@@ -53,6 +58,51 @@ def embed_cct(force: bool = False) -> dict:
     res = dict(ids=np.array(ids), emb=np.stack(embs).astype(np.float32), dets=np.array(dets), quality=np.array(quals))
     np.savez(CCT_EMB, **res)
     return res
+
+
+def cct_detections(name: str, force: bool = False) -> dict:
+    """Detections of one detector on the Caltech Camera Traps selection, by image id (cached per detector)."""
+    from ..ml.vision.detector import Detector, nms_groups
+    from ..ml.vision.quality import load
+
+    if name == "coco":
+        z = embed_cct()
+        return {i: json.loads(d) for i, d in zip(z["ids"], z["dets"])}
+    f = EMB / f"cct_dets_{name}.json"
+    if f.exists() and not force:
+        return json.loads(f.read_text(encoding="utf8"))
+    sel = json.loads((RAW / "cct" / "selection.json").read_text(encoding="utf8"))
+    det = Detector.get(name)
+    out, t0 = {}, time.time()
+    for i, r in enumerate(sel):
+        try:
+            im = load(open(r["file"], "rb").read())
+        except Exception as e:
+            log(f"cct decode failed {r['file']}: {e}")
+            continue
+        out[r["id"]] = nms_groups(det.detect(im))
+        if i % 50 == 0:
+            log(f"cct {name} detections {i + 1}/{len(sel)} ({(time.time() - t0) / (i + 1):.2f} s/image)")
+    f.write_text(json.dumps(out), encoding="utf8")
+    return out
+
+
+def count_eval(gt: list, pred: list, thr: float) -> dict:
+    """Animal counting per frame: boxes at or above thr against annotated animals (frames with at least one)."""
+    rows = [(len(g), sum(1 for s, _ in p if s >= thr)) for g, p in zip(gt, pred) if len(g) > 0]
+    if not rows:
+        return dict(n=0)
+    t, c = np.array(rows).T
+    multi = t >= 2
+    return dict(n=int(len(t)), exact=float(np.mean(c == t)), over=float(np.mean(c > t)), under=float(np.mean(c < t)),
+                mean_abs_error=float(np.mean(np.abs(c - t))), n_multi=int(multi.sum()),
+                exact_multi=float(np.mean(c[multi] == t[multi])) if multi.any() else None,
+                missed_all=float(np.mean(c == 0)))
+
+
+def _arg(args, flag: str, default=None):
+    rest = list(getattr(args, "rest", None) or [])
+    return rest[rest.index(flag) + 1] if flag in rest and rest.index(flag) + 1 < len(rest) else default
 
 
 def location_split(locs) -> dict:
@@ -112,11 +162,18 @@ def train_vision_activity(profile, args):
 
     from ..ml.decision import fit_youden
 
+    from ..ml.vision.detector import DETECTORS, active_name
+
     t0 = time.time()
     version = time.strftime("v%Y%m%d-%H%M%S")
+    detector = _arg(args, "--detector") or active_name()
+    if detector not in DETECTORS:
+        raise SystemExit(f"--detector must be one of {DETECTORS}")
+    promote = "--no-promote" not in (getattr(args, "rest", None) or [])
     sel = {r["id"]: r for r in json.loads((RAW / "cct" / "selection.json").read_text(encoding="utf8"))}
     z = embed_cct()
     ids = z["ids"]
+    by_id = cct_detections(detector)
     locs = np.array([sel[i]["location"] for i in ids])
     part = location_split(locs)
     n = len(part)
@@ -128,7 +185,7 @@ def train_vision_activity(profile, args):
     gt = [[[b[0] / w, b[1] / h, b[2] / w, b[3] / h] for b in g] for g, w, h in zip(gt, W, H)]
     animal = np.array([len(g) > 0 or any(a["category"] not in ("empty", "car") for a in sel[i]["annotations"])
                        for g, i in zip(gt, ids)])
-    dets = [json.loads(d) for d in z["dets"]]
+    dets = [by_id.get(str(i), by_id.get(i, [])) for i in ids]
     quals = [json.loads(q) for q in z["quality"]]
     night = np.array([q["monochrome"] for q in quals])
     pred = [[(d["score"], d["bbox"]) for d in ds if d["group"] == "animal"] for ds in dets]
@@ -147,7 +204,11 @@ def train_vision_activity(profile, args):
                    test_all=detection_eval([dict(gt=g, pred=p) for g, p, v in zip(gt, pred, te) if v], det_thr),
                    test_day=detection_eval([dict(gt=g, pred=p) for g, p, v, nt in zip(gt, pred, te, night) if v and not nt], det_thr),
                    test_night_infrared=detection_eval([dict(gt=g, pred=p) for g, p, v, nt in zip(gt, pred, te, night) if v and nt], det_thr),
-                   multi_animal_test_images=int(sum(1 for g, v in zip(gt, te) if v and len(g) >= 2)))
+                   multi_animal_test_images=int(sum(1 for g, v in zip(gt, te) if v and len(g) >= 2)),
+                   validation_all=detection_eval([dict(gt=g, pred=p) for g, p, v in zip(gt, pred, va) if v], det_thr),
+                   validation_f1=best[0],
+                   counting_test=count_eval([g for g, v in zip(gt, te) if v], [p for p, v in zip(pred, te) if v], det_thr),
+                   counting_validation=count_eval([g for g, v in zip(gt, va) if v], [p for p, v in zip(pred, va) if v], det_thr))
     # image biological activity model
     X = np.c_[z["emb"] / np.linalg.norm(z["emb"], axis=1, keepdims=True), max_s]
     tr = split == "train"
@@ -158,21 +219,27 @@ def train_vision_activity(profile, args):
         return dict(n=int(mask.sum()), auroc=float(roc_auc_score(animal[mask], p[mask])) if len(set(animal[mask])) > 1 else None,
                     empty_frames_flagged_noise=float(np.mean(p[mask & ~animal] < thr)) if (mask & ~animal).any() else None,
                     animal_frames_kept=float(np.mean(p[mask & animal] >= thr)) if (mask & animal).any() else None)
-    act_rep = dict(threshold=thr, test=rates(te), test_night=rates(te & night), test_day=rates(te & ~night),
+    act_rep = dict(threshold=thr, test=rates(te), validation=rates(va), test_night=rates(te & night), test_day=rates(te & ~night),
                    detector_only_auroc_test=float(roc_auc_score(animal[te], max_s[te])) if len(set(animal[te])) > 1 else None,
                    counts=dict(train=int(tr.sum()), val=int(va.sum()), test=int(te.sum()), empty=int((~animal).sum()),
                                night=int(night.sum()), locations=int(n)))
     d = CKPT / "vision-activity" / version
     d.mkdir(parents=True, exist_ok=True)
-    joblib.dump(dict(model=m, threshold=thr, detector_threshold=det_thr, features="L2-normalised BioCLIP embedding + max animal score"),
-                d / "model.joblib")
+    joblib.dump(dict(model=m, threshold=thr, detector_threshold=det_thr, detector=detector,
+                     features="L2-normalised BioCLIP embedding + max animal score"), d / "model.joblib")
     metrics = dict(activity_test_auroc=act_rep["test"]["auroc"], detector_test_ap50=det_rep["test_all"]["ap50"],
-                   detector_night_ap50=det_rep["test_night_infrared"]["ap50"])
-    (d / "card.json").write_text(json.dumps(dict(name="vision-activity", version=version, metrics=metrics,
+                   detector_night_ap50=det_rep["test_night_infrared"]["ap50"],
+                   detector_validation_ap50=det_rep["validation_all"]["ap50"], detector_validation_f1=best[0],
+                   activity_validation_auroc=act_rep["validation"]["auroc"],
+                   count_exact_test=det_rep["counting_test"].get("exact"), detector=detector)
+    (d / "card.json").write_text(json.dumps(dict(name="vision-activity", version=version, metrics=metrics, detector=detector,
                                                  data="Caltech Camera Traps subset, split by camera location"), indent=1), encoding="utf8")
-    registry.register("vision-activity", version, metrics, None, promote=True, note="train-vision-activity")
+    registry.register("vision-activity", version, metrics, None, promote=promote, note=f"train-vision-activity ({detector})")
     (REPORTS / "training").mkdir(parents=True, exist_ok=True)
-    dump(dict(version=version, seconds=round(time.time() - t0), detector=det_rep, activity=act_rep),
-         REPORTS / "training" / "camera_traps.json")
-    log(f"camera traps: detector test AP50 {det_rep['test_all']['ap50']:.3f}; activity test AUROC {act_rep['test']['auroc']}")
+    rep_ = dict(version=version, detector_name=detector, seconds=round(time.time() - t0), detector=det_rep, activity=act_rep)
+    dump(rep_, REPORTS / "training" / f"camera_traps_{detector}.json")
+    if promote:
+        dump(rep_, REPORTS / "training" / "camera_traps.json")
+    log(f"camera traps ({detector}): detector test AP50 {det_rep['test_all']['ap50']:.3f}; activity test AUROC "
+        f"{act_rep['test']['auroc']}; exact count on test frames {det_rep['counting_test'].get('exact')}")
     return True

@@ -3,7 +3,7 @@
 
 const NAV = [["overview", "Overview"], ["lab", "Multimodal lab"], ["acoustic", "Acoustic analysis"], ["visual", "Visual analysis"],
   ["reasoning", "Multimodal reasoning"], ["discovery", "Unknown discovery"], ["map", "Ecological map"], ["live", "Live camera"],
-  ["history", "History"], ["alerts", "Alerts"], ["species", "Species info"]];
+  ["history", "History"], ["alerts", "Alerts"], ["species", "Species info"], ["ghost", "Ghost Lens"]];
 
 function buildNav() {
   $("#nav").replaceChildren(...NAV.map(([k, l], i) => h("li", {}, h("a", { href: `#/${k}`, "data-k": k }, h("span", { class: "num" }, String(i + 1)), l,

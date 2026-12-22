@@ -209,10 +209,22 @@ def experiment_results() -> str:
     ct = _r("training/camera_traps.json")
     L += ["", "## Camera traps (Caltech Camera Traps, test camera locations)"]
     if ct:
-        L += [f"- Animal detection AP@0.5: all {_f(ct['detector']['test_all']['ap50'])}, day {_f(ct['detector']['test_day']['ap50'])}, "
-              f"night/IR {_f(ct['detector']['test_night_infrared']['ap50'])}",
+        d, ctn = ct["detector"], ct["detector"].get("counting_test")
+        L += [f"- Animal finder: {ct.get('detector_name', 'coco')} (threshold {_f(d['threshold_fitted_on_validation_locations'])}, "
+              "fitted on validation camera locations; people and vehicles also use the COCO finder)",
+              f"- Animal detection AP@0.5: all {_f(d['test_all']['ap50'])}, day {_f(d['test_day']['ap50'])}, "
+              f"night/IR {_f(d['test_night_infrared']['ap50'])}",
               f"- Empty-frame model: test AUROC {_f(ct['activity']['test']['auroc'])}; empty frames flagged as noise "
               f"{_p(ct['activity']['test']['empty_frames_flagged_noise'])}; animal frames kept {_p(ct['activity']['test']['animal_frames_kept'])}"]
+        if ctn:
+            L.append(f"- Animal counts ({ctn['n']} animal frames): exact {_p(ctn['exact'])}, with 2 or more animals exact "
+                     f"{_p(ctn['exact_multi'])} ({ctn['n_multi']} frames), too high {_p(ctn['over'])}, too low {_p(ctn['under'])}, "
+                     f"no animal found {_p(ctn['missed_all'])}, mean error {_f(ctn['mean_abs_error'])} animals per frame")
+        au = _r("training/cct_empty_label_audit.json")
+        if au:
+            c = au["counts"]
+            L.append(f"- Frames the dataset labels empty, checked by eye: {c['animal']} show an animal, {c['unsure']} unclear, "
+                     f"{c['empty']} truly empty (`cct_empty_label_audit.json`); the dataset labels are used unchanged above")
     else:
         L.append("Not run.")
     ev = _r("evaluation/evaluation.json")

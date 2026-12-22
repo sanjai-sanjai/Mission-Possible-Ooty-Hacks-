@@ -1,6 +1,6 @@
 # Experiment results
 
-Generated 2026-12-21 15:15 by `make registry-docs` from the reports in `$ECHOES_STORE/reports`. Profile and hardware are recorded inside each report. Model and threshold choices were made on validation data; the test numbers below were measured afterwards.
+Generated 2026-12-22 09:57 by `make registry-docs` from the reports in `$ECHOES_STORE/reports`. Profile and hardware are recorded inside each report. Model and threshold choices were made on validation data; the test numbers below were measured afterwards.
 
 ## Visual species recognition
 - Species: 83 (67 from the original training plus 16 added on 2026-12-20 by extending the trained head); photos train/val/test {'train': 7620, 'val': 1128, 'test': 1261, 'test_added_species': 602}
@@ -58,8 +58,11 @@ Last-block fine-tune: validation top-1 95.6%, macro-F1 0.949 (24 min on CPU). Th
 - audio: kmeans {"k": 15}; NMI 0.839, ARI 0.728, purity 0.928, coverage 100.0%, stability 0.648, noise rejection 73.5%
 
 ## Camera traps (Caltech Camera Traps, test camera locations)
-- Animal detection AP@0.5: all 0.462, day 0.584, night/IR 0.341
-- Empty-frame model: test AUROC 0.722; empty frames flagged as noise 69.6%; animal frames kept 67.4%
+- Animal finder: megadetector (threshold 0.600, fitted on validation camera locations; people and vehicles also use the COCO finder)
+- Animal detection AP@0.5: all 0.885, day 0.902, night/IR 0.881
+- Empty-frame model: test AUROC 0.746; empty frames flagged as noise 30.4%; animal frames kept 87.6%
+- Animal counts (89 animal frames): exact 85.4%, with 2 or more animals exact 67.5% (40 frames), too high 1.1%, too low 13.5%, no animal found 1.1%, mean error 0.180 animals per frame
+- Frames the dataset labels empty, checked by eye: 25 show an animal, 8 unclear, 17 truly empty (`cct_empty_label_audit.json`); the dataset labels are used unchanged above
 
 ## Robustness and uncertainty
 - image test top-1 90.2% (95% CI 87.5%–92.5%), macro-F1 0.883 (95% CI 0.831–0.904), 344 observer groups

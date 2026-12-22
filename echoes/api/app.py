@@ -282,6 +282,43 @@ def _job_analyze(job_id, observation_id):
     return analyze_observation(observation_id)
 
 
+def _det_box(d) -> dict:
+    """One stored animal box in the shape services/counting.py groups (species name only for KNOWN_SPECIES)."""
+    from ..ml.decision import KNOWN
+
+    top = (d.species or [{}])[0] if d.species else {}
+    known = d.category == KNOWN
+    return dict(category=d.category, bbox=d.bbox, taxon_id=top.get("taxon_id") if known else None,
+                species=top.get("name") if known else None, common=top.get("common") if known else None)
+
+
+def _is_animal_box(d) -> bool:
+    return bool(d.bbox) and d.detector_label not in ("whole_frame", None) and d.bbox != [0, 0, 1, 1]
+
+
+def _media_counts(dets, m) -> dict:
+    from ..services.counting import count_animals
+
+    mine = [d for d in dets if d.media_id == m.id and _is_animal_box(d)]
+    c = count_animals([_det_box(d) for d in mine], (m.derived or {}).get("animal_count"))
+    return {k: v for k, v in c.items() if k != "instances"}
+
+
+def _labelled_detections(dets, media) -> list[dict]:
+    """Stored detections with the per-picture label ("Tiger 2") added to each animal box."""
+    from ..services.counting import count_animals
+
+    lab = {}
+    for m in media:
+        mine = [d for d in dets if d.media_id == m.id and _is_animal_box(d)]
+        for d, inst in zip(mine, count_animals([_det_box(x) for x in mine])["instances"]):
+            lab[d.id] = inst
+    return [dict(media_id=d.media_id, bbox=d.bbox, detector_label=d.detector_label, detector_score=d.detector_score,
+                 category=d.category, species=d.species, novelty=d.novelty, taxonomy=d.taxonomy,
+                 label=(lab.get(d.id) or {}).get("label"), group=(lab.get(d.id) or {}).get("group"),
+                 heatmap=f"/api/artefacts/{d.heatmap_path}" if d.heatmap_path else None) for d in dets]
+
+
 @app.post("/api/observations/{obs_id}/reanalyze", tags=["observations"], status_code=202)
 def reanalyze(obs_id: str, p: Principal = Depends(require("researcher"))):
     with db.session() as s:
@@ -396,16 +433,14 @@ def get_observation(obs_id: str, p: Principal = Depends(require("viewer"))):
                                    attribution=o.attribution),
                    context=dict(month=o.month, hour=o.hour, temp_c=o.temp_c, humidity_pct=o.humidity_pct,
                                 precip_mm=o.precip_mm, elevation=o.elevation, habitat_zone=o.habitat_zone, season=o.season),
-                   media=[_media_view(m, p) for m in media],
+                   media=[dict(_media_view(m, p), counts=_media_counts(dets, m)) if m.kind == "image" else _media_view(m, p)
+                          for m in media],
                    predictions=[dict(modality=x.modality, model_version=x.model_version, top=x.top, confidence=x.confidence,
                                      novelty=x.novelty, p_correct=x.p_correct, category=x.category, reasons=x.reasons,
                                      evidence=x.evidence) for x in preds],
                    events=[dict(start=e.start_s, end=e.end_s, category=e.category, species=e.species, activity=e.activity,
                                 environment=e.environment, novelty=e.novelty) for e in events],
-                   detections=[dict(media_id=d.media_id, bbox=d.bbox, detector_label=d.detector_label,
-                                    detector_score=d.detector_score, category=d.category, species=d.species,
-                                    novelty=d.novelty, taxonomy=d.taxonomy,
-                                    heatmap=f"/api/artefacts/{d.heatmap_path}" if d.heatmap_path else None) for d in dets],
+                   detections=_labelled_detections(dets, media),
                    explanations=[dict(modality=e.modality, method=e.method, data=e.data, faithful=e.faithful,
                                       artifact=f"/api/artefacts/{e.artifact_path}" if e.artifact_path else None) for e in expl],
                    traces=[dict(agent=t.agent, status=t.status, duration_ms=t.duration_ms, model_version=t.model_version,
@@ -1101,6 +1136,11 @@ def export_obs(obs_id: str, p: Principal = Depends(require("viewer"))):
 from .live import router as _live_router  # noqa: E402
 
 app.include_router(_live_router)
+
+# Ghost Lens (PS2 bonus mission): read-only routes over data/ghost_out, no heavy models
+from .ghost import router as _ghost_router  # noqa: E402
+
+app.include_router(_ghost_router)
 
 # ---------------------------------------------------------------------------------------------------------- frontend
 if FRONTEND.exists():

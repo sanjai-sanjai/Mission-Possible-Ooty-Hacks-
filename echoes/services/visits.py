@@ -261,6 +261,7 @@ def _frame_entry(d: Path, t, path, r: dict) -> dict:
     if r.get("status") == "completed":
         e.update(decision=r["decision"], taxon_id=r["taxon_id"], species=r["species"], common=r["common"],
                  confidence=r["confidence"], animals=r["animals"], animal_count=r.get("animal_count"),
+                 counts=r.get("counts"),
                  boxes=_rel(d, r.get("boxes")), display=_rel(d, r.get("display")),
                  candidates=r["best"]["candidates"],
                  people_blurred=r.get("people_blurred"))
@@ -326,7 +327,7 @@ def _video_summary(timeline: list[dict], min_support: int) -> dict:
         near = len(done) < 2 or any(has[j] and abs(times[j] - times[i]) <= window for j in (i - 1, i + 1) if 0 <= j < len(done))
         e["animal_confirmed"] = (has[i] and near) if has[i] else None
     sp, classes, isolated = {}, {}, []
-    most, most_at, with_animals = 0, None, 0
+    most, most_at, most_counts, with_animals = 0, None, None, 0
     for e in done:
         an = e.get("animals") or []
         n = _n_animals(e)
@@ -335,7 +336,7 @@ def _video_summary(timeline: list[dict], min_support: int) -> dict:
                 f"animal box at {e['time_s']:.0f} s"]
             n = 0
         if n > most:
-            most, most_at = n, e["time_s"]
+            most, most_at, most_counts = n, e["time_s"], e.get("counts")
         with_animals += n > 0
         for a in an:
             if a.get("detector_label"):
@@ -380,6 +381,7 @@ def _video_summary(timeline: list[dict], min_support: int) -> dict:
         status, message = "no_animal", NO_ANIMAL
     return dict(status=status, message=message, reasons=reasons, frames_analysed=len(done), frames_with_animals=with_animals,
                 max_animals_visible=most, max_animals_at_s=most_at, detector_classes=classes, min_support_frames=need,
+                busiest_frame=None if most_counts is None else dict(time_s=most_at, counts=most_counts),
                 isolated_boxes=isolated, species=reported, review=review,
                 count_method="largest number of animal boxes in a single frame (detector threshold fitted on validation "
                              "camera locations); never summed across frames")

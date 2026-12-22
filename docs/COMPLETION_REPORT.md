@@ -5,11 +5,14 @@ read from a report file written by a real run (path given) or from a test run. N
 and failures are listed next to successes.
 
 Final state: 21 Dec 2026, 15:25. Every run this report depends on has finished; nothing in it is pending.
+Update 22 Dec 2026: per-animal numbering and counts were added and MegaDetector V6 replaced the COCO detector for
+animals (section 16). Rows that changed say so; everything else is as of 21 Dec.
 
 **Timeline:**
 - 19 Dec: Platform built, data acquired and models trained.
 - 20 Dec (morning): Diagnosed the elephant-video failure and extended the photo model to 83 species.
 - 20–21 Dec: Finishing work completed in this report.
+- 22 Dec: Animal numbering and counts; MegaDetector V6 for animals (section 16).
 
 ## 1. Summary
 
@@ -59,7 +62,7 @@ result, together with the limitations list in section 15.
 | Self-supervised learning | Trained and evaluated on 21 Dec in 19 minutes: sound adapter, photo last-block adaptation, image–sound projections | Sound: worse than the frozen representation on every measure, so not used. Photos: better on unknown-validation clustering (NMI 0.919 vs 0.898) and by less on unknown-test (0.887 vs 0.882). Discovery still clusters the frozen embeddings: using the adapted block would mean running it on every upload at analysis time and rebuilding stored records, which was not built. Image–sound retrieval is weak (right species first for 30.5% of 118 held-out pairs) |
 | Photos in poor conditions | Measured on 200 held-out test photos under 12 synthetic degradations (section 11): as a photo gets worse the system mostly answers *ambiguous* instead of naming a species | Accuracy falls to 0.46–0.56 under heavy blur, very low light, 10% resolution or a block hiding a quarter of the photo. Some degraded photos of known species are flagged unfamiliar instead (up to 33% under simulated infrared, against 22.5% clean). The degradations are synthetic, applied to real photos; no real night or rain photos with labels were available |
 | Fusion | Trained, deployed and evaluated | Only 18 same-event test pairs exist (photo and sound of one event). With habitat added it scores 94.4%, not 100% |
-| Camera traps | Detector and empty-frame model run on real camera-trap frames | Night infrared is weak: AP50 0.341, empty-frame AUROC 0.573. Frames come from the USA (Caltech), not the Nilgiris |
+| Camera traps | Detector (MegaDetector V6 since 22 Dec) and empty-frame model run on real camera-trap frames | Telling empty night frames from animal frames is weak (AUROC 0.583). Frames come from the USA (Caltech), not the Nilgiris, and MegaDetector may have been trained on them |
 | Conformal species sets | Computed for every photo | Coverage 0.849 at a 90% target on test, below target |
 | Privacy blur | Detected people and vehicles are blurred in the display copy; raw files are researcher-only | How many people the detector misses was not measured; primates score 0.53–0.56, just below the 0.6 people cut-off |
 | Access control | Roles are enforced for every request from another computer and inside Docker (3 new tests, and the container check in section 14). On 21 Dec the live rollback check showed that the local single-user mode added on 20 Dec gave every request admin rights, even from other computers; fixed the same morning | On this laptop every program gets full access without a key (single-user mode, the default; `ECHOES_OPEN_ACCESS=0` turns it off). The researcher key in `.env` is 8 characters, below the 16-character minimum, so the server ignores it and only the admin key works from other computers |
@@ -97,7 +100,7 @@ Long recordings were capped at download: 718 iNaturalist media files were kept a
 whole file (`DATASET_REGISTRY.md`, acquisition step `inat`). No record was invented or duplicated to raise counts.
 
 Pretrained weights: BioCLIP 2 (MIT), Perch 2 ONNX conversion (Apache 2.0), torchvision Faster R-CNN MobileNetV3 COCO
-(BSD-3). Readable listing of every training photo and sound: `reports/datasets/training_data.csv` and `gallery.html`.
+(BSD-3), MegaDetector V6 MDV6-apa-rtdetr-c (Apache-2.0, added 22 Dec). Readable listing of every training photo and sound: `reports/datasets/training_data.csv` and `gallery.html`.
 
 ## 6. Training observations
 
@@ -128,8 +131,8 @@ ESC-50: 432 train, 144 validation, 144 test clips. Habitat models: 60,202 points
 | Photo species | BioCLIP 2 ViT-L/14 (frozen) + linear head, cross-entropy with class-balanced sampler, temperature 0.78 | `vision-species/v20261220-080520` |
 | Sound species | Perch 2 (ONNX, frozen) 5 s windows + multiple-instance head (log-sum-exp pooling) | `audio-species/v20261219-224603` |
 | Sound activity, environment, quality | Heads on Perch 2 embeddings | `audio-*/v20261219-224603` |
-| Detector | Faster R-CNN MobileNetV3 (COCO): animals, people, vehicles | torchvision weights |
-| Empty-frame model | Logistic model on BioCLIP embedding + detector score | `vision-activity/v20261219-203314` |
+| Detector | Animals: MegaDetector V6 MDV6-apa-rtdetr-c (RT-DETRv2, ONNX), since 22 Dec. People and vehicles: Faster R-CNN MobileNetV3 (COCO) together with MegaDetector | Zenodo 15398270; torchvision weights |
+| Empty-frame model | Logistic model on BioCLIP embedding + detector score | `vision-activity/v20261222-092740` (22 Dec; was `v20261219-203314`) |
 | Unknown-species policy | Prototype + k-NN novelty scores, thresholds fitted on unknown-validation species | `novelty/v20261220-081638` |
 | Fusion | Coverage-aware reliability fusion with ecological prior | `fusion/v20261220-085529` |
 | Habitat | One LightGBM presence-vs-background model per species | `ecology/v20261221-070308` |
@@ -212,8 +215,9 @@ intervals resample whole observer groups.
 | Sound accuracy with added noise (synthetic) | −5 dB 0.681, 0 dB 0.702, 5 dB 0.739, 10 dB 0.739, 20 dB 0.793; clean loudest window 0.782. Denoising changes these by at most +0.01 |
 | Two overlapping species (194 synthetic mixtures) | Both species in the top 2: 36.1%; louder species 77.8%; quieter species 53.6% |
 | Photo degradations | See the table below |
-| Camera-trap detector (134 animal boxes) | AP50 0.462: day 0.584, night infrared 0.341 |
-| Camera-trap empty frames (112 frames) | AUROC 0.722: day 0.855, night 0.573 |
+| Camera-trap detector (134 animal boxes) | AP50 0.885: day 0.902, night infrared 0.881 (MegaDetector, 22 Dec; COCO was 0.462, 0.584, 0.341) |
+| Camera-trap empty frames (112 frames) | AUROC 0.746: day 0.896, night 0.583 (22 Dec; with COCO 0.722, 0.855, 0.573) |
+| Camera-trap animal counts (89 animal frames) | Exact 85.4%, with 2 or more animals 67.5% (22 Dec; COCO 40.4% and 30.0%) |
 
 **Photos in poor conditions** (`evaluation.json` → `image_degradation`, 21 Dec): 200 held-out test photos of known
 species (resized to 640 px), each degraded synthetically; accuracy is top-1 of the photo model, and the decision columns
@@ -342,9 +346,10 @@ The same list is served to the dashboard by `/api/transparency` (from `docs/limi
 - An unfamiliar pattern is a lead for expert review. It is never a confirmed new species: most will be known species outside the training set, unusual views or calls, or recording artefacts.
 - Ecological suitability comes from presence-only data and is relative (percentile of the species' own records), not a probability of occurrence. iNaturalist sampling is biased toward roads and towns.
 - Climate covariates are WorldClim 2.1 at 10 arc-minutes (about 18.5 km) and elevation at 2.5 arc-minutes (about 4.6 km): too coarse for micro-habitat in steep Western Ghats terrain.
-- Animal detection uses a general COCO detector (torchvision Faster R-CNN), not a camera-trap-specific detector such as MegaDetector: small or distant animals (around 30 px), camouflaged or partly hidden animals may be missed, and night/infrared detection AP on test camera locations is 0.341 (day 0.584); telling empty night frames from frames with an animal is weak (AUROC 0.573, day 0.855).
+- Animals are found by MegaDetector V6 (MDV6-apa-rtdetr-c), a camera-trap detector. On test camera locations its detection AP is 0.885 (night infrared 0.881, day 0.902), but its training data may include the Caltech Camera Traps frames used to test it, so these numbers may be optimistic; on 23 internet photos from India it counted 21 exactly. Telling empty night frames from frames with an animal is still weak (AUROC 0.583, day 0.896).
 - Species sets that aim to contain the true species 90% of the time contained it for 84.9% of test photos; an empty set is shown as "no confident species".
-- Privacy blurring uses the same COCO detector. Langurs and macaques were boxed as people at scores 0.53-0.56 on held-out photos, so the person cut-off is 0.6 (configs/privacy.json); a person the detector scores below 0.6 is not blurred, and how often that happens was not measured because there is no labelled set of photos with people.
+- Privacy blurring uses the COCO detector's person boxes together with MegaDetector's, so a person either one scores at 0.6 or more is blurred. Langurs and macaques were boxed as people by COCO at 0.53-0.56 on held-out photos, which is why the cut-off is 0.6 (configs/privacy.json); a person both detectors score below 0.6 is not blurred, and how often that happens was not measured because there is no labelled set of photos with people.
+- Animal counts are per picture and can be wrong: animals that overlap can share one box, a young animal on its mother's back can be missed, and a strip of ground or a rock is sometimes boxed and counted as 'Animal (not sure)'. Counts were exact on 85.4% of test camera-trap frames (67.5% with two or more animals). Individuals are never recognised, so one animal seen in two pictures is counted in both.
 - Noise and overlap robustness numbers come from synthetic mixtures of real held-out recordings with real ESC-50 noise; field soundscapes can be harder. For two overlapping species, both were in the top two predictions for only 36% of test pairs.
 - The sound model was trained on 666 recordings of 30 species. Its test top-1 accuracy is 76.1% (95% CI 61.0-85.9%, 188 recordings), so sound-only identifications are less reliable than photo identifications (90.2%).
 - Confidence calibration was fitted on validation data from the same sources; it can be off for very different devices or habitats. Drift monitoring is in place to flag such shifts.
@@ -353,3 +358,48 @@ The same list is served to the dashboard by `/api/transparency` (from `docs/limi
 - All inference runs on CPU; analysis of long recordings and videos takes tens of seconds to minutes.
 - Unfamiliar observations are grouped using the frozen BioCLIP and Perch embeddings. A self-supervised photo representation grouped unfamiliar species slightly better in tests (NMI 0.887 vs 0.882) but is not used, because it would have to run on every upload.
 - Photo accuracy drops in poor conditions (synthetic tests on 200 held-out photos): 0.90 clean, 0.46 under heavy blur, 0.50 in very low light, 0.65–0.73 in simulated infrared. Worse photos are mostly answered 'ambiguous' rather than named, but some known species are then flagged unfamiliar (up to 33%).
+
+## 16. Update 22 Dec 2026: animal numbering, counts and MegaDetector
+
+**What was added**
+- Every animal box gets a label such as "Tiger 1", "Tiger 2", numbered left to right per species (`echoes/services/counting.py`).
+  Only boxes the open-set policy names as a known species get a species name; the others count as "Unfamiliar animal",
+  "Animal (not sure)" or too small to name. The per-box decisions are grouped, never changed.
+- A count line ("Asian Elephant: 2. Total 2 animals") on Live, upload results, every video frame, the observation page
+  and its API (`media[].counts`, `detections[].label`), and a "busiest frame" line for videos.
+- MegaDetector V6 (MDV6-apa-rtdetr-c, Apache-2.0) finds animals. It runs as ONNX: weights from Zenodo record 15398270
+  (MD5 checked), converted by `scripts/export_megadetector.py` with the RT-DETRv2 code from the PytorchWildlife 1.3.1 wheel
+  (unpacked, not installed). ONNX and PyTorch agree to within 0.015 px and 7e-6 in score on 4 real photos.
+- The COCO detector still runs for people and vehicles, and its boxes are merged with MegaDetector's
+  (`detect_for_app`), so blurring is never weaker than before. MegaDetector alone scored the small people in a roadside
+  crowd below the 0.6 cut-off (0 of 8 blurred in one frame, against 8 with COCO).
+
+**How it was chosen** (Caltech Camera Traps, validation camera locations; `camera_traps_coco.json`, `camera_traps_megadetector.json`)
+
+| Measure | COCO | MegaDetector |
+|---|---|---|
+| Detector F1 at the fitted threshold (validation) | 0.53 (threshold 0.2) | 0.83 (threshold 0.6) |
+| Detector AP50 (validation) | 0.414 | 0.844 |
+| Exact animal count (validation) | 46.2% | 81.3% |
+| Empty-frame model AUROC (validation) | 0.630 | 0.703 |
+| Detector AP50 on test locations: all, day, night | 0.462, 0.584, 0.341 | 0.885, 0.902, 0.881 |
+| Exact count on 89 test animal frames (40 with 2 or more animals) | 40.4% (30.0%) | 85.4% (67.5%) |
+| Test animal frames where no animal was found | 25.8% | 1.1% |
+
+MegaDetector's training data may include Caltech Camera Traps, so its numbers on these frames may be optimistic.
+Promoted as `vision-activity/v20261222-092740`.
+
+**Checks outside the training data**
+- 23 internet photos (20 with animals, from India): exact count on 21 with MegaDetector, 16 with COCO
+  (`12 hour mission/visual-guide/results/counts_megadetector.json`, true counts in `truth_counts.json`). The night leopard
+  COCO missed is found and named. Wrong: two fighting peacocks in one box (1 for 2); a sloth bear with 2 cubs counted 4
+  (one cub missed, a strip of ground and a rock boxed as "Animal (not sure)"). The elephant-family total of 3 was right
+  by chance: both calves shared one box and a strip of ground was boxed. Photo decisions: unchanged on 20 photos, the
+  leopard now named, and the jeeps and empty-forest photos answered "not sure" instead of "environmental noise".
+- Caltech label audit: of the 50 validation and test frames the dataset labels empty, 25 show an animal and 8 are
+  unclear (`cct_empty_label_audit.json`). On the 17 truly empty frames, MegaDetector boxed an animal in 3 (COCO 5); on
+  the 25 hidden animals it boxed all 25 (COCO 17). The dataset labels are used unchanged in every number above.
+- Elephant road video: frames with an animal box rose from 2 to 8 of 40; the farthest elephants are still missed and
+  no species is named.
+
+**Tests:** 102 passed on 22 Dec (10 new counting and detector tests in `tests/test_counting.py`).

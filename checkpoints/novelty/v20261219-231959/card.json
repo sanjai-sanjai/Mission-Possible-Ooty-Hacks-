@@ -1,0 +1,33 @@
+{
+ "name": "novelty",
+ "version": "v20261219-231959",
+ "metrics": {
+  "image": {
+   "auroc": 0.8200376505545997,
+   "aupr": 0.74637858602864,
+   "fpr95": 0.6589958158995816,
+   "oscr": 0.7725141427673475,
+   "unknown_precision": 0.6795580110497238,
+   "unknown_recall": 0.7719665271966527,
+   "unknown_f1": 0.722820763956905,
+   "known_rejection_rate": 0.26403641881638845,
+   "accepted_known_accuracy": 0.9855670103092784,
+   "n_known": 659,
+   "n_unknown": 478
+  },
+  "audio": {
+   "auroc": 0.8172602528522974,
+   "aupr": 0.8068010041145816,
+   "fpr95": 0.7101449275362319,
+   "oscr": 0.6738873471065885,
+   "unknown_precision": 0.7752808988764045,
+   "unknown_recall": 0.6666666666666666,
+   "unknown_f1": 0.7168831168831169,
+   "known_rejection_rate": 0.2127659574468085,
+   "accepted_known_accuracy": 0.8513513513513513,
+   "n_known": 188,
+   "n_unknown": 207
+  }
+ },
+ "note": "thresholds fitted on validation; metrics on held-out test species"
+}

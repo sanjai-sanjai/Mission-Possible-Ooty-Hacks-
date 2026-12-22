@@ -72,7 +72,11 @@ make stop
 - downloads the MegaDetector V6 weights (MDV6-apa-rtdetr-c, Zenodo, MD5 checked) and converts them to ONNX with
   `scripts/export_megadetector.py`, using the Apache-2.0 RT-DETRv2 code from the PytorchWildlife wheel (unpacked, not installed).
 
-All large files live in `$ECHOES_STORE` (default `~/echoes-store`), never in the repository.
+Large datasets and public pretrained weights live in `$ECHOES_STORE` (default `~/echoes-store`), outside the repository.
+The trained ECHOES model checkpoints (`registry.json`, species heads, activity/environment classifiers, fusion,
+open-set novelty scorers, ecology models, SSL adapters and imputer) are included in `checkpoints/` (275 MB). After
+cloning, run `make setup` to download the public pretrained weights (BioCLIP 2, Perch 2, COCO detector and MegaDetector V6),
+then copy `checkpoints/` into `$ECHOES_STORE/checkpoints/`.
 
 Profiles: `PROFILE=smoke|local|hackathon|research`. Smoke and local runs are for checking the pipeline; their metrics
 are flagged non-final in every report.

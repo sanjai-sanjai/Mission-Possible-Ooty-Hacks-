@@ -1,0 +1,1 @@
+{"name": "audio-quality", "version": "v20261219-224603", "metrics": {"features": ["snr_db", "silence_fraction", "clipping_fraction", "duration_s", "n_windows", "max_window_db", "calibrated_confidence"], "test_auroc_predicting_correctness": 0.7462315462315463, "confidence_only_auroc": 0.845066045066045}}

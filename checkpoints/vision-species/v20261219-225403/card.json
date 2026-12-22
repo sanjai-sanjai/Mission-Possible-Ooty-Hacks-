@@ -1,0 +1,31 @@
+{
+ "task": "species recognition from images",
+ "metrics": {
+  "n": 659,
+  "top1": 0.8968133535660091,
+  "top5": 0.9544764795144158,
+  "macro_f1": 0.8825124694700319,
+  "micro_f1": 0.8968133535660091,
+  "balanced_accuracy": 0.8875132232902206
+ },
+ "data": {
+  "train": 5377,
+  "val": 798,
+  "test": 659
+ },
+ "selected": "frozen_probe",
+ "name": "vision-species",
+ "version": "v20261219-225403",
+ "created": "2026-12-19T17:49:56Z",
+ "sha256": "6254333a91b33f0816f8fb46f2dfa3047b1dcd53ad1f53ec87cfb1767a44b95c",
+ "hardware": {
+  "cpu": "Intel64 Family 6 Model 151 Stepping 2, GenuineIntel",
+  "cores": 8,
+  "threads": 12,
+  "ram_gb": 15.7,
+  "torch": "2.14.1+cpu",
+  "cuda": false,
+  "device": "cpu",
+  "os": "Windows-10-10.0.26300-SP0"
+ }
+}

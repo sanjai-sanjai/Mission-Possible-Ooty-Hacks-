@@ -1,0 +1,10 @@
+{
+ "name": "vision-activity",
+ "version": "v20261219-203314",
+ "metrics": {
+  "activity_test_auroc": 0.7220322423058133,
+  "detector_test_ap50": 0.461572695277932,
+  "detector_night_ap50": 0.3406335859286044
+ },
+ "data": "Caltech Camera Traps subset, split by camera location"
+}

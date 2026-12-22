@@ -1,0 +1,4 @@
+Trained on 2026-12-20 by `train-fusion` during Phase 3, but NOT activated: no fusion model was registered before
+Phase 3, so activating one would change existing behaviour without approval. The registry entry was removed.
+To activate it: python -c "from echoes.ml import registry as r; r.register('fusion', 'v20261220-085529', {}, promote=True, note='activated')"
+Activated for the demo on 2026-12-20 (registry entry added).

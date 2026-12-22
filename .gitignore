@@ -42,3 +42,7 @@ Thumbs.db
 
 # Ghost Population: generated outputs (rebuild with python -m echoes.ghost.run)
 data/ghost_out/
+
+# Trained ECHOES model checkpoints included in the repository
+!checkpoints/
+!checkpoints/**

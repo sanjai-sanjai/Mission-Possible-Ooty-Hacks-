@@ -1,0 +1,16 @@
+{
+ "name": "vision-activity",
+ "version": "v20261222-092740",
+ "metrics": {
+  "activity_test_auroc": 0.7464582315583781,
+  "detector_test_ap50": 0.8845385756492037,
+  "detector_night_ap50": 0.8808814935742773,
+  "detector_validation_ap50": 0.8442726999996194,
+  "detector_validation_f1": 0.8301886792452831,
+  "activity_validation_auroc": 0.702889702889703,
+  "count_exact_test": 0.8539325842696629,
+  "detector": "megadetector"
+ },
+ "detector": "megadetector",
+ "data": "Caltech Camera Traps subset, split by camera location"
+}

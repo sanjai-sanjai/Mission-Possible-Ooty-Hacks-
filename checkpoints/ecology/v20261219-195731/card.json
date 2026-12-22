@@ -1,0 +1,24 @@
+{
+ "name": "ecology",
+ "version": "v20261219-195731",
+ "task": "presence-only species distribution (relative suitability)",
+ "method": "LightGBM presence vs target-group background per species; spatial-block CV",
+ "data": {
+  "raw": 130571,
+  "excluded_media_observations": 8155,
+  "after_thinning": 55722
+ },
+ "metrics": {
+  "mean_spatial_block_auc": 0.735941911854616,
+  "median_spatial_block_auc": 0.7296037975621739,
+  "ebird_mean_auc": 0.7416697286821705,
+  "ebird_false_flag_rate": 0.011337209302325582,
+  "species_models": 117
+ },
+ "limitations": [
+  "presence-only: outputs are relative suitability percentiles, not occurrence probabilities",
+  "WorldClim 10-arc-minute climate and 2.5-arc-minute elevation are coarse for steep Western Ghats terrain",
+  "habitat zone is derived from elevation and rainfall, not an observed land-cover map",
+  "sampling effort is uneven; target-group background reduces but does not remove this bias"
+ ]
+}

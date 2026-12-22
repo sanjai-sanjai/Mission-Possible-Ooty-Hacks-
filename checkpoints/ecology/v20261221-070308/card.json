@@ -1,0 +1,39 @@
+{
+ "name": "ecology",
+ "version": "v20261221-070308",
+ "parent": "v20261219-195731",
+ "task": "presence-only species distribution (relative suitability)",
+ "method": "champion plus LightGBM models for added species, same settings and background; spatial-block CV",
+ "data": {
+  "raw": 140801,
+  "excluded_media_observations": 9673,
+  "after_thinning": 60202,
+  "presence_rows_appended": 10230,
+  "fetched_per_species": {
+   "43697": 1200,
+   "357910": 0,
+   "43694": 0,
+   "41963": 623,
+   "41967": 776,
+   "41651": 449,
+   "42134": 1089,
+   "53492": 1200,
+   "30687": 1098,
+   "96224": 559,
+   "32150": 541,
+   "47144": 1200,
+   "118552": 1200,
+   "74113": 295
+  }
+ },
+ "metrics": {
+  "added_species_models": 12,
+  "added_mean_spatial_block_auc": 0.6916869663878642,
+  "species_models": 129,
+  "existing_species_unchanged": true
+ },
+ "skipped_too_few_records": [
+  "Loxodonta cyclotis",
+  "Loxodonta africana"
+ ]
+}

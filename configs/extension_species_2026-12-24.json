@@ -1,0 +1,11 @@
+{
+ "id": "ext-2026-12-24",
+ "approved": "part of the project owner's request of 2026-12-23 (name every species in the uploaded videos)",
+ "note": "No new species. Every leopard photo in the training data came from Asia and every cheetah photo from Africa, so a leopard in African grass was often called a cheetah. This adds leopard photos from Africa under the same rules (iNaturalist research-grade, not captive, licence allow-list, at most per_user_cap photos per observer). The owner's videos are never used for training.",
+ "photos_per_species": 200,
+ "species": [],
+ "more_photos": [
+  {"name": "Panthera pardus", "taxon_id": 41963, "place": "africa"}
+ ],
+ "retrain": [41963, 41955]
+}

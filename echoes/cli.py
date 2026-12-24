@@ -53,6 +53,9 @@ def main(argv=None) -> None:
     args, rest = ap.parse_known_args(argv)
     args.rest = rest
     ensure_dirs()
+    from .services import power
+
+    power.full_speed()  # Windows slows down long jobs that have no window of their own
     profile = load_profile(args.profile)
     mod, fn = COMMANDS[args.command]
     result = getattr(importlib.import_module(mod), fn)(profile, args)

@@ -379,10 +379,9 @@ def _stale_observations(s, cur: dict) -> dict:
         if agent == "novelty_detection" and cur["novelty"] and str(ver) != cur["novelty"]:
             stale.setdefault(oid, f"novelty policy {ver}")
     # records of species added to the models after they were analysed: their habitat check was "no model" then
-    from ..config import CONFIGS
+    from ..config import added_species
 
-    cfg = CONFIGS / "extension_species.json"
-    added = {int(x["taxon_id"]) for x in json.loads(cfg.read_text(encoding="utf8")).get("species", [])} if cfg.exists() else set()
+    added = {int(x["taxon_id"]) for x in added_species()}
     if added and cur["ecology"]:
         eco_old = {oid for (oid, agent), (ver, _) in last.items() if agent == "ecological_intelligence" and str(ver) != cur["ecology"]}
         for o in s.scalars(select(db.Observation).where(db.Observation.id.in_(eco_old))).all():
@@ -471,12 +470,9 @@ def refresh_observations(profile, args):
     t0 = time.time()
     with db.session() as s:
         rec = reconcile_seeded(s)
-    added_taxa = set()
-    from ..config import CONFIGS
+    from ..config import added_species
 
-    cfg = CONFIGS / "extension_species.json"
-    if cfg.exists():
-        added_taxa = {int(x["taxon_id"]) for x in json.loads(cfg.read_text(encoding="utf8")).get("species", [])}
+    added_taxa = {int(x["taxon_id"]) for x in added_species()}
     new = []
     if added_taxa:
         picks, _, _ = _pick(profile)

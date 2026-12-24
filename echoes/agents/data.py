@@ -3,7 +3,7 @@
 Acquisition (1) runs the registered, licence-aware acquisition steps (resumable, rate-limited, checksummed) as a
 background job and records provenance. Data quality (2) validates every incoming file and its metadata before any
 model sees it: allow-listed formats sniffed from content (never trusted from the filename), size limits, full decode,
-corruption, duplicates (sha256 and perceptual hash), coordinates, timestamps and weather values.
+corruption, coordinates, timestamps and weather values. The same file may be analysed as often as the user likes.
 """
 from __future__ import annotations
 
@@ -114,25 +114,6 @@ class DataQualityAgent(Agent):
             else:
                 issues.append(f"{name}={v} outside the plausible range [{lo}, {hi}]: ignored")
         return dict(clean=clean, issues=issues)
-
-    def duplicates(self, sha256: str, phash_hex: str | None) -> list[dict]:
-        from sqlalchemy import select
-
-        from .. import db
-
-        out = []
-        with db.session() as s:
-            for m in s.scalars(select(db.MediaFile).where(db.MediaFile.sha256 == sha256)).all():
-                out.append(dict(observation_id=m.observation_id, match="identical file"))
-            if phash_hex and not out:
-                h = int(phash_hex, 16)
-                for m in s.scalars(select(db.MediaFile).where(db.MediaFile.kind == "image")).all():
-                    p = (m.derived or {}).get("phash")
-                    if p and bin(int(p, 16) ^ h).count("1") <= 4:
-                        out.append(dict(observation_id=m.observation_id, match="near-duplicate image (perceptual hash)"))
-                        if len(out) >= 5:
-                            break
-        return out
 
 
 class AcquisitionAgent(Agent):

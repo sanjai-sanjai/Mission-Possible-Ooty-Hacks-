@@ -222,7 +222,7 @@ def experiment_results() -> str:
                      f"no animal found {_p(ctn['missed_all'])}, mean error {_f(ctn['mean_abs_error'])} animals per frame")
         au = _r("training/cct_empty_label_audit.json")
         if au:
-            c = au["counts"]
+            c = (au.get("corrections") or au)["counts"]  # labels looked at again later
             L.append(f"- Frames the dataset labels empty, checked by eye: {c['animal']} show an animal, {c['unsure']} unclear, "
                      f"{c['empty']} truly empty (`cct_empty_label_audit.json`); the dataset labels are used unchanged above")
     else:

@@ -1,6 +1,6 @@
 """Add species to the CURRENT vision species model. Nothing is trained from scratch and no existing class is dropped.
 
-Commands (python -m echoes <command>; species and sources in configs/extension_species.json):
+Commands (python -m echoes <command>; species and sources in the newest configs/extension_species*.json):
   extend-data    licensed iNaturalist photos of the added species, appended to the raw data with the rules of the
                  original acquisition (research grade, not captive, licence allow-list, at most `per_user_cap` photos
                  per observer). selection.json records the change. Then: `embed --only photos` and `preprocess`.
@@ -8,6 +8,7 @@ Commands (python -m echoes <command>; species and sources in configs/extension_s
                  near-duplicate cluster, StratifiedGroupKFold(7), fold 0 test, fold 1 val, folds 2-6 train. No existing
                  row moves, except rows of an added species that were held out as an "unknown" species (they now belong
                  to a known class). A new row whose group already has rows in a split goes to that split.
+                 `more_photos` in the list adds photos of a species the model already knows, from another place.
   extend-vision  the champion's head extended with one row per added species; the existing rows are copied by taxon
                  id. Stage 1 trains only the new rows (old rows and the normalisation frozen, checked bit for bit).
                  Stage 2 trains the whole head at a 20x lower learning rate with every original training example
@@ -26,13 +27,13 @@ from collections import Counter, defaultdict
 
 import numpy as np
 
-from ..config import CONFIGS, MANIFESTS, PROCESSED, REPORTS, SPLITS
+from ..config import CONFIGS, MANIFESTS, PROCESSED, REPORTS, SPLITS, added_species, extension_lists
 from ..ml import registry
 from ..ml.datasets import inat
 from ..utils.logs import log
 
-CFG = CONFIGS / "extension_species.json"
-PLACES = {"india": inat.INDIA, "western_ghats": inat.WG, "global": None}
+CFG = sorted(CONFIGS.glob("extension_species*.json"))[-1]  # the newest list: the one the extend commands work on
+PLACES = {"india": inat.INDIA, "western_ghats": inat.WG, "global": None, "africa": 97392}
 EXT_DIR = inat.ROOT / "extension"
 TR = REPORTS / "training"
 
@@ -42,9 +43,9 @@ def config() -> dict:
 
 
 def dangerous_taxa() -> list[int]:
-    """Dangerous species of the approved list (added and existing), for evaluation and the Alerts setting."""
-    c = config()
-    return [s["taxon_id"] for s in c["species"] if s.get("dangerous")] + [s["taxon_id"] for s in c.get("dangerous_existing", [])]
+    """Dangerous species of the approved lists (added and existing), for evaluation and the Alerts setting."""
+    return ([s["taxon_id"] for s in added_species() if s.get("dangerous")]
+            + [s["taxon_id"] for c in extension_lists() for s in c.get("dangerous_existing", [])])
 
 
 def _jsonl(path) -> list[dict]:
@@ -104,7 +105,7 @@ def extend_data(profile, args):
     rows = _jsonl(obs_path)
     have = {(r["obs_id"], r["fetched_for"]) for r in rows}
     added, per = [], {}
-    for sp in cfg["species"]:
+    for sp in cfg["species"] + cfg.get("more_photos", []):  # more_photos: further photos of a species the model knows
         t, place = sp["taxon_id"], PLACES[sp["place"]]
         got = _photo_observations(t, sp["name"], cfg["photos_per_species"], profile.per_user_cap, place)
         new = [dict(o, role="known", query_place=place, extension=cfg["id"]) for o in got
@@ -180,6 +181,7 @@ def extend_splits(profile, args):
     csv_before = _sha(csv)
     df = pd.read_parquet(PROCESSED / "observations.parquet")
     ok = df[df.qc_status == "ok"].copy()
+    more = {(m["taxon_id"], PLACES[m["place"]]) for m in cfg.get("more_photos", [])}  # only these new rows join, nothing moves
     keep = sp[~sp.taxon_id.isin(ext)]
     moved = sp[sp.taxon_id.isin(ext)]
     lost = sorted(set(keep.observation_id) - set(ok.observation_id))  # an existing row no longer passing QC
@@ -192,7 +194,10 @@ def extend_splits(profile, args):
             uf.union(f"u{r.user_id}", f"d{r.dup_group}")
         return {o: uf.find(f"u{u}") for o, u in zip(frame.observation_id, frame.user_id)}
 
-    cand = ok[ok.taxon_id.isin(ext) & ok.role.isin(["known", "unknown_val", "unknown_test"])].copy()
+    cand = ok[ok.taxon_id.isin(ext) & ok.role.isin(["known", "unknown_val", "unknown_test"])]
+    known = set(keep.observation_id)
+    extra = [(t, p) in more and o not in known for t, p, o in zip(ok.taxon_id, ok.query_place, ok.observation_id)]
+    cand = pd.concat([cand, ok[np.array(extra) & (ok.role == "known")]]).copy()
     root = roots(ok[ok.observation_id.isin(set(keep.observation_id) | set(cand.observation_id))])
     forced = defaultdict(set)
     for oid, s in zip(keep.observation_id, keep.split):
@@ -327,6 +332,19 @@ def _mask_hooks(lin, is_new):
     return [lin.weight.register_hook(lambda g: g * m[:, None]), lin.bias.register_hook(lambda g: g * m)]
 
 
+def _retrained(cfg, vd, te, y, new_lt, old_lt, old, ls) -> dict:
+    """Test photos of the retrained species, by where they were taken: share named right before and after."""
+    out = {}
+    place = vd.rows.query_place.values[te]
+    for t in cfg.get("retrain", []):
+        for p in {None if p != p else p for p in place[y[te] == ls.index[t]]}:
+            m = (y[te] == ls.index[t]) & (np.array([None if q != q else q for q in place]) == p)
+            name = f"{ls.commons[ls.index[t]]} ({ {v: k for k, v in PLACES.items()}.get(p, p) })"
+            out[name] = dict(n=int(m.sum()), before=float((old_lt[m].argmax(1) == old.index[t]).mean()),
+                             after=float((new_lt[m].argmax(1) == ls.index[t]).mean()))
+    return out
+
+
 def extend_vision(profile, args):
     import torch
     import torch.nn.functional as F
@@ -376,8 +394,10 @@ def extend_vision(profile, args):
     with torch.no_grad():
         H = old_head[0](torch.tensor(X[tr], dtype=torch.float32))
         mu = H.mean(0)
+        again = np.isin(np.array(ls.taxa), cfg.get("retrain", []))  # existing rows that stage 1 may change as well
         protos = {t: H[torch.tensor(y[tr] == ls.index[t])].mean(0) - mu for t in added}
         W, b, is_new = _warm_rows(old_head[2].weight, old_head[2].bias, old.taxa, ls.taxa, protos)
+        is_new = is_new | again
         head[2].weight.copy_(W)
         head[2].bias.copy_(b)
     old_rows = head[2].weight[~torch.tensor(is_new)].detach().clone(), head[2].bias[~torch.tensor(is_new)].detach().clone()
@@ -419,6 +439,7 @@ def extend_vision(profile, args):
             lab = maps[lv][y[tr]]
             pr = {vocab[lv][j]: Hh[torch.tensor(lab == j)].mean(0) - mu_h for j in range(sizes[lv]) if (lab == j).any()}
             W, b, new_masks[lv] = _warm_rows(oh.heads[lv].weight, oh.heads[lv].bias, st["hier_labels"][lv], vocab[lv], pr)
+            new_masks[lv] = new_masks[lv] | np.isin(vocab[lv], sorted({levels[lv][i] for i in np.flatnonzero(again)}))
             hh.heads[lv].weight.copy_(W)
             hh.heads[lv].bias.copy_(b)
     Yh = {k: torch.tensor(maps[k]) for k in sizes}
@@ -480,14 +501,17 @@ def extend_vision(profile, args):
         test_existing_classes=dict(
             extended=sub(cls_metrics(y[te][~on_new], lt_[~on_new], n), y[te][~on_new], lt_[~on_new]) | dict(top3=top3(y[te][~on_new], lt_[~on_new])),
             original=sub(cls_metrics(y_old, base_lt, len(old.taxa))) | dict(top3=top3(y_old, base_lt))),
-        test_added_classes=sub(cls_metrics(y[te][on_new], lt_[on_new], n), y[te][on_new], lt_[on_new]) | dict(top3=top3(y[te][on_new], lt_[on_new])),
+        test_added_classes=(sub(cls_metrics(y[te][on_new], lt_[on_new], n), y[te][on_new], lt_[on_new])
+                            | dict(top3=top3(y[te][on_new], lt_[on_new]))) if on_new.any() else None,
+        retrained=_retrained(cfg, vd, te, y, lt_, base_lt, old, ls) if not added else None,
         hierarchical=hier_metrics | dict(stage1_val_species_acc=h1["best"], stage2_val_species_acc=h2["best"], stage2_kept=h2["improved"]),
         calibration=calibration_report(lt_, y[te], T), temperature=T, conformal_qhat=qhat,
         risk_coverage=risk_coverage(pt.max(1), (pt.argmax(1) == y[te]).astype(float)),
         conformal_90=conformal_report(pt, y[te], qhat), per_class=test_m["per_class"], confusion=confusion(y[te], lt_.argmax(1), n),
         history=dict(stage1=s1["history"], stage2=s2["history"], hier_stage1=h1["history"], hier_stage2=h2["history"]))
     log(f"extend-vision test: all top-1 {out['test_all']['top1']:.3f}; existing classes {out['test_existing_classes']['extended']['top1']:.3f} "
-        f"(original {out['test_existing_classes']['original']['top1']:.3f}); added classes {out['test_added_classes']['top1']:.3f}")
+        f"(original {out['test_existing_classes']['original']['top1']:.3f}); added classes "
+        f"{out['test_added_classes']['top1'] if out['test_added_classes'] else 'none'}; retrained {out['retrained']}")
     zs = zero_shot(vd, te)
     state = dict(kind="frozen_probe", labels=ls.to_json(), temperature=T, conformal_qhat=qhat, loss=loss_kind,
                  probe_state=_state(head), probe_hidden=0, tail_state=None, hier_state=_state(hh), hier_sizes=sizes,
@@ -574,7 +598,7 @@ def _publish_champion_report(rep: dict):
                                        balanced_accuracy=t["balanced_accuracy"], per_class=rep["per_class"]),
                              calibration=rep["calibration"], risk_coverage=rep["risk_coverage"], conformal_90=rep["conformal_90"],
                              confusion=rep["confusion"], species=rep["species"],
-                             note="extended head (83 species); figures from reports/training/vision_extension.json")
+                             note=f"extended head ({rep['species']} species); figures from reports/training/vision_extension.json")
         v["labels_extended"] = rep.get("added")
     elif before is not None:  # the original model is the champion again (e.g. after a rollback)
         v["champion"] = before

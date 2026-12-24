@@ -1,8 +1,4 @@
 """API tests: health, authorisation, upload validation, path safety, jobs, exports. Uses an isolated database."""
-import io
-
-import numpy as np
-
 from conftest import ADMIN, RESEARCHER
 
 
@@ -60,6 +56,28 @@ def test_local_full_access_is_only_for_this_computer(client, monkeypatch):
     assert local.get("/api/audit", headers=ADMIN).status_code == 200
 
 
+def test_docker_mode_needs_no_key_and_is_never_the_default(monkeypatch):
+    """ECHOES_OPEN_ACCESS=all is for docker-compose, whose port is published on 127.0.0.1 only."""
+    from pathlib import Path
+
+    from fastapi.testclient import TestClient
+
+    from echoes.api.app import app
+    from echoes.api.security import open_to_all
+
+    remote = TestClient(app, client=("172.18.0.1", 50000))
+    monkeypatch.setenv("ECHOES_OPEN_ACCESS", "all")
+    assert remote.get("/api/audit").status_code == 200
+    for v in ("1", "0"):
+        monkeypatch.setenv("ECHOES_OPEN_ACCESS", v)
+        assert remote.get("/api/audit").status_code == 403
+    monkeypatch.delenv("ECHOES_OPEN_ACCESS")
+    assert not open_to_all() and remote.get("/api/audit").status_code == 403
+    compose = (Path(__file__).parents[1] / "infrastructure" / "docker-compose.yml").read_text(encoding="utf8")
+    ports = compose.split("ports:")[1].split("restart:")[0]
+    assert 'ECHOES_OPEN_ACCESS: "all"' in compose and ports.count("- ") == 1 and '"127.0.0.1:8000:8000"' in ports
+
+
 def test_short_keys_are_reported_by_name_only(monkeypatch):
     from echoes.api.security import short_keys
 
@@ -94,18 +112,6 @@ def test_location_only_observation_is_accepted_and_queued(client):
     assert j["kind"] == "analyze"
     o = client.get(f"/api/observations/{body['observation_id']}")
     assert o.status_code == 200
-
-
-def test_duplicate_upload_is_detected(client):
-    from PIL import Image
-
-    buf = io.BytesIO()
-    Image.fromarray((np.random.default_rng(9).random((200, 260, 3)) * 255).astype(np.uint8)).save(buf, "PNG")
-    data = buf.getvalue()
-    r1 = client.post("/api/observations", files={"images": ("a.png", data, "image/png")}, headers=RESEARCHER)
-    assert r1.status_code == 202
-    r2 = client.post("/api/observations", files={"images": ("b.png", data, "image/png")}, headers=RESEARCHER)
-    assert r2.status_code == 409
 
 
 def test_path_traversal_blocked(client):

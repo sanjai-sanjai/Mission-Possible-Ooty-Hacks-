@@ -1,89 +1,51 @@
-/* Tab 11: Species info - fact sheets for the species the models were built to recognise. Facts come with their
-   source; anything without a source says "Not available". */
+/* Species: the animals the models can name. Facts come from the fact sheet; a missing fact is left out. */
 "use strict";
 
+const IUCN_NAME = { LC: "Least concern", NT: "Near threatened", VU: "Vulnerable", EN: "Endangered", CR: "Critically endangered", EW: "Extinct in the wild", EX: "Extinct", DD: "Not enough data" };
+const IUCN_CLASS = { VU: "bad", EN: "bad", CR: "bad", NT: "warn", LC: "ok" };
+const has = v => v != null && v !== "" && v !== NA;
+
 PAGES.species = {
-  title: "Species info",
-  async render(root, arg) {
+  title: "Species", async render(root, arg) {
     if (arg) return speciesDetail(root, Number(arg));
-    root.append(h("h1", {}, "Species info"),
-      h("p", { class: "lede" }, "The species the ECHOES models can name, most important first (threatened, then endemic, then most observed). " +
-        "Photos and sound samples are licensed dataset files shown with their credit. Fields without a sourced fact say \"Not available\"."));
-    const q = h("input", { type: "search", placeholder: "Search common or scientific name, or family…", "aria-label": "Search species" });
-    const chips = h("div", { class: "row", role: "group", "aria-label": "Category" });
-    const list = h("div");
-    root.append(h("div", { class: "row filters" }, q, chips), list);
-    let catSel = "", timer = null, cats = null;
-    const load = () => section(list, async () => {
-      const p = new URLSearchParams();
-      if (q.value.trim()) p.set("q", q.value.trim());
-      if (catSel) p.set("category", catSel);
-      const d = await API.get(`/api/species-info?${p}`);
-      if (d.missing) return empty("The species fact sheet has not been built yet.", "Run <code>python -m echoes species-info</code>.");
-      if (!cats) {
-        cats = d.categories;
-        const mk = (v, l) => h("button", { class: "chip filter" + (catSel === v ? " on" : ""), type: "button", "aria-pressed": String(catSel === v),
-          onclick: () => { catSel = v; chips.querySelectorAll("button").forEach(b => { const on = b.dataset.v === v; b.classList.toggle("on", on); b.setAttribute("aria-pressed", String(on)); }); load(); }, "data-v": v }, l);
-        chips.replaceChildren(mk("", "All"), ...cats.map(c => mk(c, c)));
-      }
-      const out = [];
-      if (d.overrides_error) out.push(h("div", { class: "note warn" }, d.overrides_error));
-      if (!d.items.length) out.push(empty("No species match."));
-      else out.push(h("div", { class: "species-grid" }, d.items.map(s => h("a", { class: "sp-card" + (s.marked_dangerous ? " is-danger" : ""), href: `#/species/${s.taxon_id}` },
-        h("div", { class: "img" }, s.image_url ? h("img", { src: s.image_url, alt: `${s.common_name}`, loading: "lazy" }) : h("span", {}, "no licensed image")),
-        h("div", { class: "meta" }, h("b", {}, s.common_name), h("i", { class: "faint" }, s.scientific_name),
-          h("div", { class: "row small" }, h("span", { class: "chip" }, s.category), iucnChip(s.conservation_status), s.endemic ? h("span", { class: "chip" }, "endemic") : null,
-            dangerBadge(s.marked_dangerous)),
-          h("div", { class: "faint" }, [s.recognised_by.image ? "photo model" : null, s.recognised_by.audio ? "sound model" : null].filter(Boolean).join(" · ") +
-            (s.visits ? ` · ${s.visits} visit(s)` : "")))))));
-      out.push(h("p", { class: "faint" }, `${d.items.length} species · ${d.sort || ""} · built ${fmt.dt(d.created)}`));
-      return out;
-    }, "Loading species…");
-    q.addEventListener("input", () => { clearTimeout(timer); timer = setTimeout(load, 250); });
-    load();
+    const all = await API.get("/api/species-info");
+    if (all.missing) { root.append(h("h1", {}, "Species"), empty("The species list has not been built yet.")); return; }
+    const q = h("input", { type: "search", placeholder: "Search by name", "aria-label": "Search species" }), list = h("div");
+    let kind = "";
+    const draw = () => {
+      const s = q.value.trim().toLowerCase(), rows = all.items.filter(x => (!kind || x.category === kind) && (!s || `${x.common_name} ${x.scientific_name} ${x.family}`.toLowerCase().includes(s)));
+      list.replaceChildren(rows.length ? h("div", { class: "pics" }, rows.map(speciesCard)) : empty("No species matches."));
+    };
+    q.oninput = draw;
+    root.append(h("h1", {}, "Species"), h("p", { class: "lede" }, `The ${all.items.length} animals ECHOES can name.`),
+      h("div", { class: "filters" }, segment([["", "All"], ...all.categories.map(c => [c, c])], "", v => { kind = v; draw(); }, "Kind of animal"), q), list);
+    draw();
   },
 };
-
-const IUCN_NAME = { LC: "Least concern", NT: "Near threatened", VU: "Vulnerable", EN: "Endangered", CR: "Critically endangered", EW: "Extinct in the wild", EX: "Extinct", DD: "Data deficient" };
-function iucnChip(s) {
-  if (!s || s === NA) return h("span", { class: "chip" }, "IUCN: Not available");
-  const cls = ["VU", "EN", "CR"].includes(s) ? "bad" : s === "NT" ? "warn" : "ok";
-  return h("span", { class: `chip ${cls}`, title: IUCN_NAME[s] || s }, `IUCN ${s}`);
+function speciesCard(s) {
+  return picCard({ href: `#/species/${s.taxon_id}`, img: s.image_url, title: has(s.common_name) ? s.common_name : s.scientific_name, danger: s.marked_dangerous,
+    lines: [h("i", {}, s.scientific_name), ["VU", "EN", "CR"].includes(s.conservation_status) ? h("span", { class: "chip bad", style: { marginTop: "5px" } }, IUCN_NAME[s.conservation_status]) : null] });
 }
-function fact(v) { return v == null || v === "" ? NA : v; }
+
+function creditLine(x) {
+  const c = x.credit || "Credit not recorded", m = /^\(c\) (.+), some rights reserved \((.+)\)$/.exec(c);   // iNaturalist's own wording, said once
+  return h("span", {}, m ? `${m[1]}, ${m[2]}, ` : `${c}, ${String(x.license || "").toUpperCase()}, `, x.source_url ? h("a", { href: x.source_url, target: "_blank", rel: "noopener" }, x.source || "source") : x.source);
+}
 
 async function speciesDetail(root, id) {
-  root.append(h("a", { href: "#/species", class: "small" }, "← Species info"));
+  root.append(backLink("#/species", "Species"));
   let s;
-  try { s = await API.get(`/api/species-info/${id}`); }
-  catch (e) { root.append(e.status === 404 ? empty("This species is not in the models' label sets.") : errorBox(e)); return; }
-  const img = s.image ? h("figure", { class: "sp-figure" }, h("img", { src: s.image_url, alt: s.common_name }),
-    h("figcaption", { class: "faint" }, `${s.image.credit || "credit not recorded"} · ${String(s.image.license).toUpperCase()} · `, h("a", { href: s.image.source_url, target: "_blank", rel: "noopener" }, s.image.source))) :
-    h("div", { class: "state" }, "No licensed image available");
-  const desc = h("div", { class: "stack" }, h("p", {}, fact(s.description)),
-    s.wikipedia ? h("div", { class: "faint" }, "Description from ", h("a", { href: s.wikipedia.url, target: "_blank", rel: "noopener" }, `Wikipedia: ${s.wikipedia.title}`), " (CC BY-SA 4.0).") : null);
-  const sound = h("div", { class: "stack" }, h("div", {}, fact(s.sound)));
-  if (s.sound_sample) sound.append(h("audio", { controls: true, preload: "none", src: s.sound_url }),
-    h("div", { class: "faint" }, `Sample: ${s.sound_sample.credit || "credit not recorded"} · ${String(s.sound_sample.license).toUpperCase()} · `, h("a", { href: s.sound_sample.source_url, target: "_blank", rel: "noopener" }, s.sound_sample.source)));
-  root.append(h("div", { class: "row between" }, h("div", {}, h("h1", {}, s.common_name), h("div", { class: "row" }, h("i", { class: "muted" }, s.scientific_name), iucnChip(s.conservation_status),
-    s.endemic ? h("span", { class: "chip" }, "endemic") : null, dangerBadge(s.marked_dangerous)))),
-    h("div", { class: "grid g2" }, card(null, img), card("About", h("div", { class: "stack" }, desc, kv({
-      "Common name": fact(s.common_name), "Scientific name": fact(s.scientific_name), "Category": fact(s.category),
-      "Family": fact(s.family), "Order": fact(s.order),
-      "Conservation status": s.conservation_status && s.conservation_status !== NA ? `${IUCN_NAME[s.conservation_status] || s.conservation_status} (${s.conservation_source || "source not recorded"})` : NA,
-      "Recognised by": [s.recognised_by.image ? "photo model" : null, s.recognised_by.audio ? "sound model" : null].filter(Boolean).join(", ") || NA })))),
-    h("div", { class: "grid g2" },
-      card("Field guide", kv({ "Habitat": fact(s.habitat), "Diet": fact(s.diet), "Activity time": fact(s.activity_time), "Features": fact(s.features) })),
-      card("Safety", h("div", { class: "stack" }, kv({ "Danger level": fact(s.danger_level), "Safety advice": fact(s.safety_advice),
-        "Alarm": s.marked_dangerous ? "Marked dangerous in the Alerts tab: the live camera sounds an alarm for this species" : "Not marked dangerous (change in the Alerts tab)" })))),
-    card("Sound", sound));
-  if (s.activity_detail) root.append(h("p", { class: "faint" }, `Activity time: ${s.activity_detail.note} (n = ${s.activity_detail.n}).`));
-  const vbox = h("div");
-  root.append(card(`History visits (${s.visits})`, vbox, h("a", { href: "#/history", class: "small" }, "History →")));
-  section(vbox, async () => {
-    const d = await API.get(`/api/visits?taxon_id=${id}&size=12`);
-    return d.items.length ? h("div", { class: "folders" }, d.items.map(folderCard)) : empty("No visits of this species yet.");
-  });
-  root.append(card("Sources", h("ul", { class: "sources" }, (s.sources || []).map(x => h("li", {}, h("b", {}, x.field), ": ", x.url ? h("a", { href: x.url, target: "_blank", rel: "noopener" }, x.source) : x.source))),
-    h("span", { class: "faint" }, "Add sourced facts in data/species_info_overrides.json")));
+  try { s = await API.get(`/api/species-info/${id}`); } catch (e) { root.append(e.status === 404 ? empty("ECHOES does not know this species.") : errorBox(e)); return; }
+  const cs = s.conservation_status, visits = await API.get(`/api/visits?taxon_id=${id}&size=8`).catch(() => ({ items: [], total: 0 }));
+  root.append(h("section", { class: "answer" },
+    h("figure", { class: "sp-photo" }, s.image ? h("img", { src: s.image_url, alt: s.common_name }) : h("div", { class: "state" }, "No photo with a free licence was found."), s.image ? h("figcaption", {}, creditLine(s.image)) : null),
+    h("div", { class: "side-col" }, h("div", {}, s.marked_dangerous ? h("div", { style: { marginBottom: "10px" } }, dangerBadge(true)) : null, h("h1", { class: "name" }, has(s.common_name) ? s.common_name : s.scientific_name), h("div", { class: "sci" }, s.scientific_name)),
+      h("div", { class: "row" }, has(cs) ? h("span", { class: `chip ${IUCN_CLASS[cs] || ""}` }, IUCN_NAME[cs] || cs) : null, s.endemic ? h("span", { class: "chip" }, "Found only in this region") : null),
+      has(s.description) ? h("p", {}, s.description) : null, s.wikipedia ? h("p", { class: "faint" }, "Text from ", h("a", { href: s.wikipedia.url, target: "_blank", rel: "noopener" }, `Wikipedia: ${s.wikipedia.title}`), ", CC BY-SA 4.0") : null,
+      s.sound_sample ? h("div", { class: "stack" }, h("audio", { controls: true, preload: "none", src: s.sound_url, "aria-label": `Sound of ${s.common_name}` }), h("p", { class: "faint" }, "Sound: ", creditLine(s.sound_sample))) : null,
+      facts([["Family", s.family], ["Lives in", s.habitat], ["Eats", s.diet], ["Active", s.activity_time], ["Looks", s.features], ["Danger", s.danger_level], ["Stay safe", s.safety_advice],
+        ["Recognised by", joinAnd([s.recognised_by.image ? "photo" : null, s.recognised_by.audio ? "sound" : null].filter(Boolean))]]),
+      h("div", { class: "row" }, h("a", { class: "btn ghost", href: `#/map/ghats?species=${id}` }, icon("map", "sm"), "Show on the map")))));
+  if (visits.items.length) root.append(block("Seen here", h("div", { class: "pics" }, visits.items.map(v => historyCard({ link: `#/history/${enc(v.id)}`, image: v.screenshot, kind: v.source === "live" ? "camera" : "video", at: v.started_at, common: v.common, species: v.species, danger: v.danger, place: v.place, status: v.status, decision: v.decision })))));
+  if ((s.sources || []).length) root.append(h("div", { class: "folds" }, fold("Sources", h("ul", { class: "sources" }, s.sources.map(x => h("li", {}, `${x.field}: `, x.url ? h("a", { href: x.url, target: "_blank", rel: "noopener" }, x.source) : x.source))))));
 }

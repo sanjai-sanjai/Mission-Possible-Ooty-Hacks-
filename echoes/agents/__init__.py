@@ -5,7 +5,7 @@ AGENTS = [
     dict(id=1, key="data_acquisition", module="echoes.agents.data", cls="AcquisitionAgent",
          role="licence-aware, rate-limited, resumable acquisition with checksums and provenance"),
     dict(id=2, key="data_quality", module="echoes.agents.data", cls="DataQualityAgent",
-         role="format sniffing, decode/corruption checks, duplicates, metadata validation"),
+         role="format sniffing, decode/corruption checks, metadata validation"),
     dict(id=3, key="acoustic_intelligence", module="echoes.agents.acoustic", cls="AcousticAgent",
          role="Perch 2 windows, biological activity, environmental sound, multi-label species, events, spectrogram"),
     dict(id=4, key="visual_intelligence", module="echoes.agents.visual", cls="VisualAgent",

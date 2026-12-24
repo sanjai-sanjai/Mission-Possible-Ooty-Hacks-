@@ -1,215 +1,209 @@
-/* Observation detail: every panel renders stored outputs of the agents for this observation. */
+/* One photo or sound record: the answer first, everything else folded below it. */
 "use strict";
 
 function topList(top, n = 5) {
-  if (!top || !top.length) return empty("No candidates.");
-  return h("div", { class: "stack" }, top.slice(0, n).map(t => h("div", {},
-    h("div", { class: "row between small" }, h("span", {}, t.common ? `${t.common} ` : "", h("i", { class: "muted" }, t.name || t.taxon_id)),
-      h("span", { class: "num" }, fmt.p(t.probability, 1))),
-    bar(t.probability))));
+  if (!top || !top.length) return empty("Nothing to compare.");
+  return h("div", { class: "guesses" }, top.slice(0, n).map(t => h("div", { class: "guess" }, h("span", {}, t.common || t.name || t.taxon_id), h("span", { class: "num" }, t.probability < 0.01 ? "under 1%" : sureText(t.probability)), bar(t.probability))));
 }
 
-function predictionCard(p) {
-  const ev = p.evidence || {};
-  const thr = ev.thresholds || {};
-  return card(`${p.modality === "image" ? "Image" : "Audio"} evidence`, h("div", { class: "stack" },
-    h("div", { class: "row" }, cat(p.category), h("span", { class: "faint mono" }, p.model_version || "")),
-    kv({ "Calibrated confidence": fmt.p(p.confidence, 1), "Novelty (0–1, rank-normalised)": fmt.f(p.novelty, 3),
-      "Unknown threshold": fmt.f(thr.t_unknown, 3), "Known-confidence threshold": fmt.f(thr.c_known, 3),
-      "Chance correct given quality": p.p_correct == null ? "not estimated" : fmt.p(p.p_correct, 0),
-      "Biological activity": ev.biological_activity == null ? "—" : fmt.p(ev.biological_activity, 0) }),
-    h("ul", { class: "narration small" }, (p.reasons || []).map(r => h("li", {}, r))),
-    h("h3", {}, "Top candidates"), topList(p.top),
-    ev.taxonomy ? h("div", { class: "small muted" }, "Hierarchy: ", Object.entries(ev.taxonomy).map(([k, v]) => `${k} ${v.name} (${fmt.p(v.probability)})`).join(" · ")) : null,
-    ev.raw_scores ? h("details", {}, h("summary", { class: "faint" }, "Raw novelty scores"), kv(Object.fromEntries(Object.entries(ev.raw_scores).map(([k, v]) => [k, fmt.f(v, 4)])))) : null));
+/* was an animal really found? A photo decides when there is one; a sound counts only when there is no photo. */
+function obsFound(d) {
+  const photo = (d.media || []).some(m => m.kind === "image");
+  const seen = (d.detections || []).some(x => x.detector_label && x.detector_label !== "whole_frame");
+  const heard = (d.events || []).some(e => e.category && e.category !== "ENVIRONMENTAL_NOISE_OR_FALSE_DETECTION");
+  return { photo, seen, heard, animal: photo ? seen : heard };
 }
-
-function fusionCard(f) {
-  if (!f) return card("Multimodal fusion", empty("Fusion not applied", "Needs biological evidence from at least one modality and a registered fusion model."));
-  const w = f.weights || {};
-  const c = f.conflict || {};
-  return card("Multimodal fusion", h("div", { class: "stack" },
-    h("div", { class: "row small" }, h("span", { class: "chip" }, `modalities: ${(f.modalities || []).join(" + ")}`),
-      (f.missing || []).length ? h("span", { class: "chip warn" }, `missing: ${f.missing.join(", ")}`) : null,
-      h("span", { class: "chip" }, f.ecology_used ? "ecological prior used" : "no ecological prior"),
-      h("span", { class: "chip" }, f.alignment || "")),
-    h("h3", {}, "Contribution of each source (learned reliability weights)"),
-    barH(Object.keys(w), Object.values(w), { pct: true, left: 90, height: 60 + 30 * Object.keys(w).length, labelCol: "Source", valueCol: "Share" }),
-    h("div", { class: c.conflict ? "note warn" : "note" }, c.conflict ? `Conflict (${c.kind}): ${c.reason}` : (c.reason || "no conflict")),
-    h("h3", {}, "Fused candidates"), topList(f.top)));
-}
-
-function ecologyCard(e, decisionTaxon) {
-  if (!e) return card("Ecological context", empty("Ecology agent did not run."));
-  if (!e.available) return card("Ecological context", h("div", { class: "note warn" }, e.reason || "unavailable"));
-  const cv = e.covariates || {};
-  const pl = (e.plausibility || {})[String(decisionTaxon)] || Object.values(e.plausibility || {})[0];
-  const parts = [kv({ "Elevation (m)": fmt.n(cv.elevation), "Habitat zone (derived)": cv.habitat_zone, Season: cv.season,
-    "Annual mean temp (°C)": fmt.f(cv.bio1_mean_temp, 1), "Annual precipitation (mm)": fmt.n(cv.bio12_annual_precip),
-    "Observed weather": Object.entries(e.observed_weather || {}).filter(([, v]) => v != null).map(([k, v]) => `${k} ${v}`).join(", ") || "not supplied" })];
-  if (pl && pl.available) {
-    const comps = [["Habitat suitability percentile", pl.habitat_suitability_percentile], ["Geographic percentile", pl.geographic_percentile],
-      ["Elevation compatible", pl.elevation_compatible], ["Season ratio (vs effort)", pl.season_ratio == null ? null : Math.min(1, pl.season_ratio)],
-      ["Hour ratio (vs effort)", pl.hour_ratio == null ? null : Math.min(1, pl.hour_ratio)]].filter(x => x[1] != null);
-    parts.push(h("h3", {}, `Plausibility for ${pl.name || pl.species}`),
-      barH(comps.map(c => c[0]), comps.map(c => c[1]), { pct: true, left: 200, labelCol: "Component", valueCol: "Value" }),
-      h("div", { class: "small" }, `Overall ${fmt.p(pl.overall)} · nearest documented record ${pl.nearest_record_km ?? "hidden (threatened species)"} km`,
-        pl.range_anomaly ? h("span", { class: "chip warn", style: { marginLeft: "8px" } }, "possible range anomaly") : null),
-      pl.shap ? h("details", {}, h("summary", { class: "faint" }, "Habitat-model drivers (SHAP)"),
-        table([{ label: "Feature", key: "feature" }, { label: "Value", render: r => fmt.f(r.value, 1), num: true }, { label: "Contribution", render: r => fmt.f(r.contribution, 3), num: true }], pl.shap)) : null);
+function obsAnswer(d) {
+  const o = d.observation, f = obsFound(d);
+  if (o.status === "failed") return { title: "Could not be analysed", say: o.error || "The analysis did not finish. Try again." };
+  if (o.status !== "done") return { title: "Working on it", say: "The result appears here when it is ready." };
+  if (o.decision === "KNOWN_SPECIES") {
+    const names = [spName(o)];
+    for (const m of d.media || []) for (const s of (m.counts || {}).species || []) { const n = s.common || s.name; if (n && !names.includes(n)) names.push(n); }
+    return { title: joinAnd(names.slice(0, 3)), sci: names.length === 1 && o.common ? o.species : null, sure: o.confidence, sureOf: names.length > 1 ? spName(o) : null };
   }
-  if ((e.candidates || []).length) parts.push(h("h3", {}, "Habitat-based candidates (not detections)"),
-    h("div", { class: "small muted" }, e.candidates.slice(0, 6).map(c => `${c.common || c.name} ${fmt.p(c.suitability_percentile)}`).join(" · ")));
-  parts.push(h("div", { class: "faint" }, e.evidence_type || ""));
-  return card("Ecological context", h("div", { class: "stack" }, parts));
+  if (!f.animal) return { title: NO_ANIMAL, say: f.photo && f.heard ? "The photo shows no animal, but there is an animal sound it could not name." : null };
+  return { title: o.decision === "UNFAMILIAR_BIOLOGICAL_PATTERN" ? "Unfamiliar animal" : ANIMAL_UNCERTAIN };
 }
 
-function imageCard(m, dets, expls) {
-  const frame = h("div", { class: "media-frame" });
-  const img = h("img", { src: m.display, alt: "observation image (people blurred)", loading: "lazy" });
-  frame.append(img);
-  const mine = dets.filter(d => d.media_id === m.id && d.bbox && d.detector_label !== "whole_frame");
-  mine.forEach((d, i) => {
+/* the reasons in plain words, each one read from the stored result */
+function obsWhy(d) {
+  const o = d.observation, s = d.summary || {}, out = [], preds = d.predictions || [], im = preds.find(p => p.modality === "image"), au = preds.find(p => p.modality === "audio");
+  if (o.status !== "done") return out;
+  const best = p => p && p.top && p.top[0] ? p.top[0].common || p.top[0].name : null;
+  if (o.decision === "KNOWN_SPECIES") {
+    if (im && im.category === "KNOWN_SPECIES") out.push(`The picture matches ${best(im)} much better than any other species ECHOES knows.`);
+    if (au && au.category === "KNOWN_SPECIES") out.push(`The sound matches ${best(au)}.`);
+    if (im && au && im.category === au.category && best(im) === best(au)) out.push("The picture and the sound agree.");
+  } else if (o.decision === "UNFAMILIAR_BIOLOGICAL_PATTERN") {
+    out.push("It is different from every species ECHOES knows.");
+    const n = s.nearest_known && (Array.isArray(s.nearest_known) ? s.nearest_known[0] : s.nearest_known), name = n && (n.common || n.name) || best(im) || best(au);
+    if (name) out.push(`The closest one is ${name}, but not close enough.`);
+  } else if (o.decision === "AMBIGUOUS_OR_INSUFFICIENT_EVIDENCE") {
+    const p = im || au;
+    if (p && best(p)) out.push(`Its best guess is ${best(p)}, only ${sureText(p.top[0].probability)} sure.`);
+    out.push(im ? "A closer or sharper photo may help." : "A longer or clearer recording may help.");
+  } else {
+    if (im) out.push("The picture shows no animal.");
+    const w = d.media.find(m => m.kind === "audio"), env = w && w.windows && w.windows.length ? Object.entries(w.windows[0].environment || {}).sort((a, b) => b[1] - a[1])[0] : null;
+    if (au) out.push(env ? `It sounds like ${env[0].replace(/_/g, " ")}, not an animal.` : "There is no animal sound.");
+  }
+  if (s.fused && s.fused.conflict && s.fused.conflict.conflict) out.push(im && au && im.category === "KNOWN_SPECIES" && au.category === "KNOWN_SPECIES" ? "The picture and the sound name different animals, so check this one yourself." : "Only one of the two supports this answer, so check this one yourself.");
+  return out;
+}
+
+/* Name labels on a photo with several animals: each goes where it hides no other label and stays inside the picture, away from the
+   other animals if it can. Where there is no room the label is left out: the box stays, and the names are listed beside the photo. */
+function placeTags(frame) {
+  const W = frame.clientWidth, H = frame.clientHeight, tags = [...frame.querySelectorAll(".box > span")], done = [];
+  if (!W || !tags.length) return;
+  tags.forEach(t => { t.hidden = false; t.style.cssText = "margin:0;bottom:auto;right:auto;left:0;top:0"; });
+  const over = (a, b) => Math.max(0, Math.min(a[0] + a[2], b[0] + b[2]) - Math.max(a[0], b[0])) * Math.max(0, Math.min(a[1] + a[3], b[1] + b[3]) - Math.max(a[1], b[1]));
+  const all = tags.map(t => { const b = t.parentElement; return { t, w: t.offsetWidth, h: t.offsetHeight, box: [b.offsetLeft, b.offsetTop, b.offsetWidth, b.offsetHeight], edge: b.clientLeft }; });
+  for (const a of [...all].sort((p, q) => q.box[2] * q.box[3] - p.box[2] * p.box[3])) {
+    const { w, h: ht } = a, [x, y, bw, bh] = a.box;
+    const spots = [[x, y - ht - 3], [x + bw - w, y - ht - 3], [x, y + bh + 3], [x + bw - w, y + bh + 3], [x + bw + 4, y], [x - w - 4, y], [x + 4, y + 4]]
+      .map(([l, t]) => [Math.max(2, Math.min(W - w - 2, l)), t, w, ht]).filter(r => r[1] >= 2 && r[1] + ht <= H - 2 && !done.some(d => over(r, d)));
+    const best = spots.map((r, i) => [all.reduce((sum, o) => sum + (o === a ? 0 : over(r, o.box)), 0) + i, r]).sort((p, q) => p[0] - q[0])[0];
+    if (!best) { a.t.hidden = true; continue; }
+    done.push(best[1]); a.t.style.left = `${best[1][0] - x - a.edge}px`; a.t.style.top = `${best[1][1] - y - a.edge}px`;
+  }
+}
+
+function photoView(m, dets) {
+  const people = m.people ? h("figcaption", {}, `${plural(m.people, "person", "people")} blurred for privacy`) : null;
+  if (m.outlined && m.boxes) return h("figure", {}, h("div", { class: "media-frame" }, h("img", { src: m.boxes, alt: countText(m.counts) || "The analysed photo" })), people);
+  const frame = h("div", { class: "media-frame" }, h("img", { src: m.display, alt: countText(m.counts) || "The analysed photo" }));
+  for (const d of dets.filter(d => d.media_id === m.id && d.bbox && d.detector_label !== "whole_frame")) {
     const [x, y, w, hh] = d.bbox;
-    frame.append(h("div", { class: `box ${d.group ? "g-" + d.group : ""}`, style: { left: `${x * 100}%`, top: `${y * 100}%`, width: `${w * 100}%`, height: `${hh * 100}%` } },
-      h("span", {}, d.label || `${i + 1} ${d.detector_label} ${fmt.p(d.detector_score)}`)));
-  });
-  const counts = m.counts && m.counts.total ? h("div", { class: "note" }, h("b", {}, "Animals in this picture: "), m.counts.text) : null;
-  const q = m.quality || {};
-  const heat = dets.find(d => d.media_id === m.id && d.heatmap);
-  const ex = expls.find(e => e.modality === "image");
-  return card("Image", h("div", { class: "stack" }, frame, counts,
-    h("div", { class: "row small" }, h("span", { class: "chip" }, `${m.width || "?"}×${m.height || "?"}`),
-      h("span", { class: "chip" }, `blur var ${fmt.n(q.blur_laplacian_var)}`), q.low_light ? h("span", { class: "chip warn" }, "low light") : null,
-      q.monochrome ? h("span", { class: "chip" }, "infrared / monochrome") : null,
-      m.people ? h("span", { class: "chip" }, `${m.people} person(s) blurred`) : null,
-      m.biological_activity != null ? h("span", { class: "chip" }, `animal-present score ${fmt.p(m.biological_activity)} (threshold ${fmt.p(m.bio_threshold)})`) : null),
-    mine.length ? table([{ label: "Animal", render: r => r.label || String(mine.indexOf(r) + 1) }, { label: "Detector", render: r => `${r.detector_label} ${fmt.p(r.detector_score)}` },
-      { label: "Decision", render: r => cat(r.category) }, { label: "Best match", render: r => r.species && r.species[0] ? `${r.species[0].common || r.species[0].name} ${fmt.p(r.species[0].probability)}` : "—" },
-      { label: "Novelty", render: r => fmt.f(r.novelty, 2), num: true }], mine) : h("div", { class: "faint" }, "No animal boxes above the fitted detector threshold; the whole frame was analysed."),
-    heat ? h("div", { class: "stack" }, h("h3", {}, "Where the model looked (integrated gradients, model's centre crop)"),
-      h("img", { src: heat.heatmap, alt: "relevance heatmap", style: { maxWidth: "360px", borderRadius: "8px" } }),
-      ex && ex.data && ex.data.deletion_test ? h("div", { class: ex.faithful ? "note" : "note warn" },
-        `Faithfulness check: removing the 10% most relevant patches lowers the class logit by ${fmt.f(ex.data.deletion_test.drop_top10pct, 2)}, ` +
-        `random patches by ${fmt.f(ex.data.deletion_test.drop_random10pct, 2)} → ${ex.faithful ? "explanation is informative" : "explanation not better than random; treat with caution"}.`) : null) : null,
-    m.exif && Object.keys(m.exif).length ? h("div", { class: "faint" }, "EXIF (GPS removed): ", Object.entries(m.exif).map(([k, v]) => `${k} ${v}`).join(" · ")) : null));
+    frame.append(h("div", { class: `box ${d.group ? "g-" + d.group : ""}`, style: { left: `${x * 100}%`, top: `${y * 100}%`, width: `${w * 100}%`, height: `${hh * 100}%` } }, h("span", {}, (d.label || "Animal").replace("Animal (not sure)", "Not sure"))));
+  }
+  new ResizeObserver(() => placeTags(frame)).observe(frame);
+  return h("figure", {}, frame, people);
 }
 
-function audioCard(m, events, expls) {
-  const waveEl = h("div", { class: "wave" });
-  const status = h("div", { class: "faint" });
-  const body = h("div", { class: "stack" });
-  const ctrl = h("div", { class: "row" });
-  body.append(waveEl, ctrl, status);
-  let ws = null;
-  const play = h("button", { class: "btn small", type: "button", onclick: () => ws && ws.playPause() }, "Play / pause");
-  const den = m.denoised ? h("button", { class: "btn ghost small", type: "button", onclick: () => load(m.denoised, "denoised copy (listening aid; models read the original)") }, "Denoised") : null;
-  const orig = h("button", { class: "btn ghost small", type: "button", onclick: () => load(m.audio, "original recording") }, "Original");
-  ctrl.append(play, orig, den || "");
-  function load(url, label) {
+function soundView(m, events) {
+  const waveEl = h("div", { class: "wave" }), say = h("p", { class: "faint", role: "status" });
+  let ws = null, clean = false;
+  const play = h("button", { class: "btn small", type: "button", onclick: () => ws && ws.playPause() }, "Play");
+  const den = m.denoised ? h("button", { class: "btn ghost small", type: "button", "aria-pressed": "false", onclick: () => { clean = !clean; den.setAttribute("aria-pressed", String(clean)); den.textContent = clean ? "Hear the original" : "Hear it with less noise"; load(clean ? m.denoised : m.audio); } }, "Hear it with less noise") : null;
+  function load(url) {
     if (ws) ws.destroy();
-    ws = WaveSurfer.create({ container: waveEl, height: 80, waveColor: "#3e6f9c", progressColor: "#338ced", cursorColor: "#efefef",
-      url, fetchParams: API.key() ? { headers: { "X-API-Key": API.key() } } : undefined, normalize: true });
+    ws = WaveSurfer.create({ container: waveEl, height: 110, waveColor: "#a9b8f0", progressColor: "#5746c6", cursorColor: "#12312b", cursorWidth: 2, barWidth: 3, barGap: 2, barRadius: 3, url, normalize: true });
     const regions = ws.registerPlugin(WaveSurfer.Regions.create());
-    ws.on("decode", () => {
-      status.textContent = `Playing: ${label}. Regions = acoustic events, coloured by decision.`;
-      for (const e of events) regions.addRegion({ start: e.start, end: e.end, drag: false, resize: false, color: hexA(CAT_COLOR[e.category] || "#777", 0.22) });
-    });
-    ws.on("error", err => { status.textContent = String(err).includes("403") ? "Playback restricted: this recording may contain human voices (researcher key needed)." : `Audio could not be loaded: ${err}`; });
+    ws.on("decode", () => { for (const e of events) if (e.category !== "ENVIRONMENTAL_NOISE_OR_FALSE_DETECTION") regions.addRegion({ start: e.start, end: e.end, drag: false, resize: false, color: hexA(CAT_COLOR[e.category] || "#777777", 0.16) }); });
+    ws.on("play", () => { play.textContent = "Pause"; }); ws.on("pause", () => { play.textContent = "Play"; }); ws.on("finish", () => { play.textContent = "Play"; });
+    ws.on("error", () => { say.textContent = "This recording cannot be played here."; });
   }
-  load(m.audio, "original recording");
-  if (m.spectrogram) body.append(h("h3", {}, "Log-mel spectrogram (50 Hz–16 kHz)"), h("img", { class: "spectro", src: m.spectrogram, alt: "spectrogram" }));
-  const W = m.windows || [];
-  if (W.length) {
-    const x = W.map(w => (w.start + w.end) / 2);
-    const envKeys = Object.keys(W[0].environment || {});
-    body.append(h("h3", {}, `Per-window evidence (${W.length} windows, ${m.hop_s}s hop)`),
-      lineChart([{ name: "biological activity", x, y: W.map(w => w.activity) }, ...envKeys.map((k, i) => ({ name: `env: ${k}`, x, y: W.map(w => w.environment[k]), color: SERIES[i + 1] }))],
-        { xtitle: "time (s)", ytitle: "probability", yrange: [0, 1], height: 260 }));
-  }
-  if (events.length) body.append(h("h3", {}, "Acoustic events"), table([
-    { label: "Start", render: r => fmt.f(r.start, 1), num: true }, { label: "End", render: r => fmt.f(r.end, 1), num: true },
-    { label: "Decision", render: r => cat(r.category) }, { label: "Species (window sigmoid ≥ 0.5)", render: r => (r.species || []).slice(0, 3).map(s => `${s.common || s.name} ${fmt.p(s.probability)}`).join(", ") || "—" },
-    { label: "Activity", render: r => fmt.p(r.activity), num: true }, { label: "Main env. class", render: r => r.environment ? Object.entries(r.environment).sort((a, b) => b[1] - a[1])[0][0] : "—" }], events));
-  const ex = expls.find(e => e.modality === "audio");
-  if (ex && ex.data && ex.data.cell_effect) {
-    const z = ex.data.cell_effect[0].map((_, f) => ex.data.cell_effect.map(row => row[f]));
-    body.append(h("h3", {}, `Time-frequency evidence for the top class (window ${fmt.f(ex.data.window_start, 1)}–${fmt.f(ex.data.window_end, 1)} s)`),
-      heat(z, ex.data.cell_effect.map((_, i) => (i * 5 / 16).toFixed(2)), ["0–4 kHz", "4–8 kHz", "8–12 kHz", "12–16 kHz"],
-        { diverging: true, xtitle: "time in window (s)", xlab: "t", ylab: "band", height: 220 }),
-      h("div", { class: "faint" }, ex.method + ". Positive (blue) cells support the class; the bands are approximate quarters of Perch's mel front end."));
-  }
-  return card("Audio", body);
+  load(m.audio);
+  return h("div", { class: "stack" }, waveEl, h("div", { class: "row" }, play, den), say);
 }
 function hexA(hex, a) { const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`; }
 
-function tracesCard(tr) {
-  if (!tr.length) return card("Agent execution trace", empty("No traces recorded."));
+/* ------------------------------------------------------------------------------------------- the folded parts */
+function soundDetails(m, events, expls) {
+  const kids = [], W = m.windows || [];
+  if (m.spectrogram) kids.push(h("img", { class: "spectro", src: m.spectrogram, alt: "Picture of the sound: time from left to right, pitch from low to high" }));
+  if (events.length) kids.push(h("h3", {}, "What is heard, and when"), table([{ label: "From", render: r => fmtSec(r.start), num: true }, { label: "To", render: r => fmtSec(r.end), num: true }, { label: "Answer", render: r => cat(r.category) },
+    { label: "Species", render: r => (r.species || []).slice(0, 3).map(s => `${s.common || s.name} ${sureText(s.probability)}`).join(", ") || "—" }], events));
+  if (W.length > 1) {
+    const x = W.map(w => (w.start + w.end) / 2), envKeys = Object.keys(W[0].environment || {});
+    kids.push(h("h3", {}, "Animal sound compared with other sounds"), lineChart([{ name: "animal", x, y: W.map(w => w.activity) }, ...envKeys.map((k, i) => ({ name: k.replace(/_/g, " "), x, y: W.map(w => w.environment[k]), color: SERIES[i + 1] }))],
+      { xtitle: "seconds", ytitle: "chance", yrange: [0, 1], pct: true, height: 280 }));
+  }
+  const ex = expls.find(e => e.modality === "audio");
+  if (ex && ex.data && ex.data.cell_effect) {
+    const z = ex.data.cell_effect[0].map((_, f) => ex.data.cell_effect.map(row => row[f]));
+    kids.push(h("h3", {}, "Which part of the sound decided it"), heat(z, ex.data.cell_effect.map((_, i) => (i * 5 / 16).toFixed(2)), ["0–4 kHz", "4–8 kHz", "8–12 kHz", "12–16 kHz"], { diverging: true, xtitle: "seconds in the window", xlab: "t", ylab: "pitch", height: 240 }),
+      h("p", { class: "faint" }, "Blue parts support the answer, red parts speak against it."));
+  }
+  return h("div", { class: "stack" }, kids.length ? kids : empty("Nothing more is stored for this sound."));
+}
+
+function lookedAt(d) {
+  const heatOf = d.detections.find(x => x.heatmap), ex = d.explanations.find(e => e.modality === "image");
+  if (!heatOf) return null;
+  const test = ex && ex.data && ex.data.deletion_test;
+  return h("div", { class: "stack" }, h("img", { src: heatOf.heatmap, alt: "Heat map: the bright parts decided the answer", style: { maxWidth: "420px", borderRadius: "12px" } }),
+    test ? h("p", { class: "muted" }, ex.faithful ? "Checked: hiding these bright parts changes the answer more than hiding random parts." : "Take this picture with care: hiding the bright parts changed the answer no more than hiding random parts.") : null);
+}
+
+function fusionBody(f) {
+  const w = f.weights || {}, name = { image: "Picture", audio: "Sound", ecology: "Habitat" };
+  return h("div", { class: "stack" }, h("p", { class: "muted" }, (f.conflict || {}).conflict ? "The two do not agree." : "How much each one counted in the answer:"),
+    barH(Object.keys(w).map(k => name[k] || k), Object.values(w), { pct: true, left: 90, height: 70 + 34 * Object.keys(w).length, labelCol: "Evidence", valueCol: "Share" }), topList(f.top, 3));
+}
+
+function ecologyBody(e, taxon) {
+  const cv = e.covariates || {}, pl = (e.plausibility || {})[String(taxon)] || Object.values(e.plausibility || {})[0], kids = [];
+  kids.push(facts([["Height", cv.elevation == null ? null : `${fmt.n(cv.elevation)} m`], ["Forest type", cv.habitat_zone], ["Season", cv.season], ["Yearly rain", cv.bio12_annual_precip == null ? null : `${fmt.n(cv.bio12_annual_precip)} mm`]]));
+  if (pl && pl.available) {
+    kids.push(h("p", {}, `${pl.range_anomaly ? "Unusual: this animal is not normally recorded here. " : ""}The place fits ${pl.common || pl.name || pl.species} ${fmt.p(pl.overall)}.`),
+      pl.nearest_record_km != null ? h("p", { class: "faint" }, `Nearest known record: ${fmt.n(pl.nearest_record_km)} km away.`) : null);
+    const comps = [["Habitat", pl.habitat_suitability_percentile], ["Region", pl.geographic_percentile], ["Height", pl.elevation_compatible], ["Season", pl.season_ratio == null ? null : Math.min(1, pl.season_ratio)], ["Time of day", pl.hour_ratio == null ? null : Math.min(1, pl.hour_ratio)]].filter(x => x[1] != null);
+    kids.push(barH(comps.map(c => c[0]), comps.map(c => Number(c[1])), { pct: true, left: 100, labelCol: "Check", valueCol: "Fit" }));
+  }
+  if ((e.candidates || []).length) kids.push(h("p", { class: "faint" }, "Other animals that suit this place (not seen here): ", e.candidates.slice(0, 6).map(c => c.common || c.name).join(", "), "."));
+  return h("div", { class: "stack" }, kids);
+}
+
+function feedbackForm(d) {
+  const say = h("p", { class: "faint", role: "status" });
+  const send = async (action, taxon) => { try { await API.post(`/api/observations/${enc(d.observation.id)}/feedback`, { action, taxon_id: taxon || null }); say.textContent = "Saved. Thank you."; toast("Feedback saved"); } catch (e) { toast(e.message, true); } };
+  const sel = h("select", { "aria-label": "Right species" }, h("option", { value: "" }, "It is another species…"));
+  API.get("/api/supported-species").then(r => r.items.slice().sort((a, b) => (a.common || a.species).localeCompare(b.common || b.species)).forEach(s => sel.append(h("option", { value: s.taxon_id }, s.common || s.species)))).catch(() => {});
+  sel.onchange = () => { if (sel.value) send("correct_label", sel.value); };
+  return h("div", { class: "stack" }, h("p", { class: "muted" }, "Your correction is stored. It is used for training only after someone approves it."),
+    h("div", { class: "row" }, h("button", { class: "btn ghost small", type: "button", onclick: () => send("confirm") }, "The answer is right"), h("button", { class: "btn ghost small", type: "button", onclick: () => send("confirm_noise") }, "There is no animal"), sel), say);
+}
+
+function tracesBody(tr) {
   const max = Math.max(...tr.map(t => t.duration_ms || 0), 1);
-  return card("Agent execution trace", h("div", {}, tr.slice().reverse().map(t => h("div", { class: "trace-row" },
-    h("span", {}, t.agent.replace(/_/g, " ")), h("div", { class: `trace-bar ${t.status}`, style: { width: `${Math.max(2, 100 * (t.duration_ms || 0) / max)}%` }, title: t.error || t.status }),
-    h("span", { class: "num faint" }, `${fmt.ms(t.duration_ms)} ${t.status !== "completed" ? t.status : ""}`))),
-  tr.some(t => t.error) ? h("details", {}, h("summary", { class: "faint" }, "Errors"), tr.filter(t => t.error).map(t => h("pre", { class: "mono small" }, `${t.agent}: ${t.error}`))) : null));
+  return h("div", {}, tr.slice().reverse().map(t => h("div", { class: "trace-row" }, h("span", {}, t.agent.replace(/_/g, " ")), h("div", { class: `trace-bar ${t.status}`, style: { width: `${Math.max(2, 100 * (t.duration_ms || 0) / max)}%` }, title: t.error || t.status }),
+    h("span", { class: "num faint" }, fmt.ms(t.duration_ms)))));
 }
 
-function feedbackCard(id) {
-  const sel = h("select", { "aria-label": "feedback action" }, ["confirm", "correct_label", "confirm_noise", "mark_uncertain", "mark_unfamiliar"].map(a => h("option", { value: a }, a.replace(/_/g, " "))));
-  const tax = h("input", { type: "number", placeholder: "taxon id (for correct label)", "aria-label": "taxon id" });
-  const note = h("input", { placeholder: "note", "aria-label": "note" });
-  const out = h("div", { class: "faint" });
-  return card("Expert feedback", h("div", { class: "stack" },
-    h("div", { class: "faint" }, "Feedback is audited and only used for retraining after an admin approves it. Feedback on held-out evaluation records is never used for training."),
-    h("div", { class: "row" }, sel, tax, note, h("button", { class: "btn", type: "button", onclick: async () => {
-      try { const r = await API.post(`/api/observations/${encodeURIComponent(id)}/feedback`, { action: sel.value, taxon_id: tax.value || null, note: note.value || null });
-        out.textContent = `Saved annotation #${r.id}.`; toast("Feedback saved"); } catch (e) { out.textContent = e.message; toast(e.message, true); }
-    } }, "Submit")), out));
+function obsDetails(d) {
+  const o = d.observation, s = d.summary || {}, ctx = d.context || {}, kids = [];
+  if (s.narration) kids.push(h("h3", {}, "Technical explanation"), technicalWhy(s.narration));
+  for (const p of (d.predictions || []).filter(p => ["image", "audio"].includes(p.modality))) {
+    const thr = (p.evidence || {}).thresholds || {};
+    kids.push(h("h3", {}, p.modality === "image" ? "Picture model" : "Sound model"), kv({ "Answer": cat(p.category), "Confidence": fmt.p(p.confidence, 1), "Novelty": `${fmt.f(p.novelty, 2)} (unfamiliar above ${fmt.f(thr.t_unknown, 2)})`, "Model": p.model_version }));
+  }
+  if (d.investigation) kids.push(h("h3", {}, "Why an expert should look"), h("ul", { class: "narration" }, d.investigation.reasons.map(r => h("li", {}, r))));
+  if ((d.traces || []).length) kids.push(h("h3", {}, "Time each step took"), tracesBody(d.traces));
+  kids.push(h("h3", {}, "Record"), kv({ "ID": o.id, "Group": o.cluster_id ? h("a", { href: `#/discovery/${o.cluster_id}` }, o.cluster_id) : null, "Height": ctx.elevation != null ? `${fmt.n(ctx.elevation)} m` : null, "Source": d.provenance.source_url ? h("a", { href: d.provenance.source_url, target: "_blank", rel: "noopener" }, d.provenance.source) : d.provenance.source,
+    "Licence": d.provenance.licence, "Credit": d.provenance.attribution }));
+  if ((s.input_issues || []).length) kids.push(h("p", { class: "faint" }, "Input checks: " + s.input_issues.join("; ")));
+  if (d.reference) kids.push(h("p", { class: "note" }, h("b", {}, "Known answer: "), `${d.reference.species || d.reference.taxon_id || "—"} (${d.reference.role}). ${d.reference.note || ""}`));
+  kids.push(h("div", { class: "row" }, h("a", { class: "btn ghost small", href: `/api/export/observations/${enc(o.id)}.json` }, "Download as JSON"),
+    h("button", { class: "btn ghost small", type: "button", onclick: async e => { e.target.disabled = true; try { const r = await API.post(`/api/observations/${enc(o.id)}/reanalyze`, {}); toast("Analysing again…"); await pollJob(r.job_id); route(); } catch (err) { toast(err.message, true); e.target.disabled = false; } } }, "Analyse again")));
+  return h("div", { class: "stack" }, kids);
 }
 
-async function similarCard(id, modality) {
-  const r = await API.get(`/api/observations/${encodeURIComponent(id)}/similar?modality=${modality}&k=8`);
-  if (!r.items.length) return h("div", { class: "faint" }, r.note || "No similar observations stored yet.");
-  return h("div", { class: "thumbs" }, r.items.map(o => { const t = thumbCard(o); t.querySelector(".meta").append(h("div", { class: "faint" }, `similarity ${fmt.f(o.similarity, 3)}`)); return t; }));
+async function similarList(id, modality) {
+  const r = await API.get(`/api/observations/${enc(id)}/similar?modality=${modality}&k=8`);
+  return r.items.length ? h("div", { class: "pics sm" }, r.items.map(thumbCard)) : empty("Nothing similar is stored yet.");
 }
 
-async function renderObservation(id) {
-  const d = await API.get(`/api/observations/${encodeURIComponent(id)}`);
-  const o = d.observation, s = d.summary || {};
-  const narr = s.narration;
-  const preds = d.predictions.filter(p => p.modality === "image" || p.modality === "audio");
-  const head = h("div", { class: "stack" },
-    h("div", { class: "row between" }, h("div", {},
-      h("h1", {}, o.decision === "KNOWN_SPECIES" ? fmt.sp(o) : (o.decision ? CAT_LABEL[o.decision] : `Observation ${o.status}`)),
-      h("div", { class: "row small" }, cat(o.decision), h("span", { class: "mono faint" }, o.id), h("span", { class: "chip" }, o.origin || ""),
-        o.cluster_id ? h("a", { class: "chip", href: `#/discovery/${o.cluster_id}` }, `cluster ${o.cluster_id}`) : null,
-        o.priority != null ? h("span", { class: "chip" }, `investigation priority ${fmt.f(o.priority, 2)}`) : null,
-        o.review_status !== "unreviewed" ? h("span", { class: "chip ok" }, o.review_status) : null)),
-    h("div", { class: "row" }, h("a", { class: "btn ghost small", href: `/api/export/observations/${encodeURIComponent(id)}.json` }, "Export JSON"),
-      h("button", { class: "btn ghost small", type: "button", onclick: async () => { try { const r = await API.post(`/api/observations/${encodeURIComponent(id)}/reanalyze`, {}); toast("Re-analysis queued"); await pollJob(r.job_id); route(); } catch (e) { toast(e.message, true); } } }, "Re-analyse"))),
-    o.status !== "done" ? h("div", { class: "note warn" }, `Status: ${o.status}${o.error ? " — " + o.error : ""}`) : null);
-  const explainCard = narr ? card("Explanation", h("div", { class: "stack" }, h("b", {}, narr.headline),
-    h("ul", { class: "narration" }, narr.lines.map(l => h("li", { class: l.startsWith("  -") ? "sub" : null }, l.replace(/^  - /, "– ")))),
-    h("details", {}, h("summary", { class: "faint" }, "Caveats"), h("ul", { class: "small muted" }, narr.caveats.map(c => h("li", {}, c)))))) : null;
-  const ctx = d.context || {};
-  const meta = card("Context and provenance", h("div", { class: "stack" }, kv({
-    Observed: fmt.dt(o.observed_at), Location: o.lat != null ? `${fmt.f(o.lat, 3)}, ${fmt.f(o.lon, 3)} (${o.precision})` : "not supplied",
-    Elevation: ctx.elevation != null ? `${fmt.n(ctx.elevation)} m` : "—", Habitat: ctx.habitat_zone, Season: ctx.season,
-    Source: d.provenance.source_url ? h("a", { href: d.provenance.source_url, target: "_blank", rel: "noopener" }, d.provenance.source) : d.provenance.source,
-    Licence: d.provenance.licence, Attribution: d.provenance.attribution }),
-    (s.input_issues || []).length ? h("div", { class: "note warn" }, "Input checks: " + s.input_issues.join("; ")) : null,
-    d.reference ? h("div", { class: "note" }, h("b", {}, "Evaluation reference: "), `${d.reference.species || d.reference.taxon_id || "—"} (${d.reference.role}). `, h("span", { class: "faint" }, d.reference.note)) : null));
-  const media = d.media.map(m => m.kind === "image" ? (m.display ? imageCard(m, d.detections, d.explanations) : card("Image", empty("Image not processed yet."))) :
-    audioCard(m, d.events, d.explanations));
-  const sim = h("div");
-  const simCard = card("Similar observations", sim, h("div", { class: "row" },
-    o.has_image ? h("button", { class: "btn ghost small", type: "button", onclick: () => section(sim, () => similarCard(id, "image")) }, "by image") : null,
-    o.has_audio ? h("button", { class: "btn ghost small", type: "button", onclick: () => section(sim, () => similarCard(id, "audio")) }, "by sound") : null));
-  section(sim, () => similarCard(id, o.has_image ? "image" : "audio"));
-  const inv = d.investigation ? card("Investigation priority", h("div", { class: "stack" },
-    h("div", { class: "row" }, h("b", { class: "num" }, fmt.f(d.investigation.priority, 3)), h("span", { class: "chip" }, d.investigation.status)),
-    barH(Object.keys(d.investigation.factors), Object.values(d.investigation.factors), { left: 180, labelCol: "Factor", valueCol: "Value (0–1)", digits: 2 }),
-    h("ul", { class: "small" }, d.investigation.reasons.map(r => h("li", {}, r))), h("div", { class: "faint" }, "Transparent heuristic, not a probability of discovery."))) : null;
-  return [head, h("div", { class: "grid g2", style: { marginTop: "14px" } },
-    h("div", { class: "stack" }, ...media, simCard),
-    h("div", { class: "stack" }, explainCard, ...preds.map(predictionCard), fusionCard(s.fused), ecologyCard(s.ecology, o.taxon_id), inv, meta,
-      tracesCard(d.traces), feedbackCard(id)))];
+/* d: the record as the API gives it. opts: {tag, actions} */
+function renderObs(d, opts = {}) {
+  const o = d.observation, s = d.summary || {}, a = obsAnswer(d), id = o.id, up = o.origin === "upload";
+  const photos = d.media.filter(m => m.kind === "image"), sound = d.media.find(m => m.kind === "audio");
+  const media = [photos.map(m => m.display ? photoView(m, d.detections) : null), sound ? soundView(sound, d.events) : null].flat().filter(Boolean);
+  const counts = photos.map(m => m.outlined && m.counts ? countList(m.counts.legend, m.counts.total) : countText(m.counts)).filter(Boolean);
+  const body = answerView(Object.assign({ tag: opts.tag, media: media.length ? media : h("div", { class: "state" }, "The file is not ready yet."), danger: o.dangerous, why: obsWhy(d), actions: opts.actions,
+    facts: [[o.observed_at ? "Recorded" : up ? "Uploaded" : "Added", fmt.when(o.observed_at || o.created)],
+      ["Location", placeFact({ kind: photos.length ? "photo" : "sound", place: o.place, sensitive: o.sensitive, url: `/api/observations/${enc(id)}/place`, fixed: !up })],
+      ["Animals", counts.length === 1 ? counts[0] : counts.length ? h("div", {}, counts.map((c, i) => h("div", {}, `Photo ${i + 1}: `, c))) : null], ["Length", sound && sound.duration_s ? fmtSec(sound.duration_s) : null]] }, a));
+  const folds = h("div", { class: "folds" }), preds = (d.predictions || []).filter(p => ["image", "audio"].includes(p.modality) && (p.top || []).length);
+  if (preds.length) folds.append(fold("Other possible answers", () => preds.map(p => h("div", { style: { marginBottom: "26px" } }, preds.length > 1 ? h("h3", {}, p.modality === "image" ? "From the picture" : "From the sound") : null, topList(p.top)))));
+  if (sound) folds.append(fold("Sound in detail", () => soundDetails(sound, d.events, d.explanations)));
+  if (d.detections.some(x => x.heatmap)) folds.append(fold("Where the model looked", () => lookedAt(d)));
+  if (s.fused && (s.fused.modalities || []).length > 1) folds.append(fold("Picture and sound together", () => fusionBody(s.fused)));
+  if (s.ecology && s.ecology.available) folds.append(fold("Does this animal live here?", () => ecologyBody(s.ecology, o.taxon_id)));
+  if (o.status === "done") folds.append(fold("Similar records", () => similarList(id, photos.length ? "image" : "audio")), fold("Is the answer wrong?", () => feedbackForm(d)));
+  folds.append(fold("All details", () => obsDetails(d)));
+  return [body, folds];
 }
+async function renderObservation(id, opts) { return renderObs(await API.get(`/api/observations/${enc(id)}`), opts); }

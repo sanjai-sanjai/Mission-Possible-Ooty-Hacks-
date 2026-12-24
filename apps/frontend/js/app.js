@@ -1,82 +1,58 @@
-/* Router, navigation, readiness and API key handling. */
+/* The menu, the router and the search box. */
 "use strict";
 
-const NAV = [["overview", "Overview"], ["lab", "Multimodal lab"], ["acoustic", "Acoustic analysis"], ["visual", "Visual analysis"],
-  ["reasoning", "Multimodal reasoning"], ["discovery", "Unknown discovery"], ["map", "Ecological map"], ["live", "Live camera"],
-  ["history", "History"], ["alerts", "Alerts"], ["species", "Species info"], ["ghost", "Ghost Lens"]];
+const NAV = [["overview", "Home", "home"], ["lab", "Identify", "identify"], ["live", "Live camera", "camera"], ["hub", "Center Hub", "hub"], ["history", "History", "history"], ["alerts", "Alerts", "alerts"], null,
+  ["map", "Map", "map"], ["ghost", "Ghost Lens", "ghost"], ["species", "Species", "species"], ["discovery", "Unknown patterns", "unknown"], null, ["about", "How it works", "about"]];
+/* old tab names still work; pages that belong to a menu entry light it up */
+const MOVED = { acoustic: "#/results?show=audio", visual: "#/results?show=image", reasoning: "#/results?show=both" };
 
 function buildNav() {
-  $("#nav").replaceChildren(...NAV.map(([k, l], i) => h("li", {}, h("a", { href: `#/${k}`, "data-k": k }, h("span", { class: "num" }, String(i + 1)), l,
-    k === "alerts" ? h("span", { class: "nav-badge", id: "alerts-badge", hidden: true, "aria-label": "unread alerts" }) : null,
-    k === "live" ? h("span", { class: "nav-live", id: "live-dot", hidden: true, title: "camera on" }) : null))));
+  $("#nav").replaceChildren(...NAV.map(n => !n ? h("li", { class: "gap", "aria-hidden": "true" }) : h("li", {}, h("a", { href: `#/${n[0]}`, "data-k": n[0] }, icon(n[2]), n[1],
+    n[0] === "alerts" ? h("span", { class: "nav-badge", id: "alerts-badge", hidden: true }) : null,
+    n[0] === "live" ? h("span", { class: "nav-live", id: "live-dot", hidden: true }, "On") : null,
+    n[0] === "hub" ? h("span", { class: "nav-live", id: "hub-dot", hidden: true }) : null))));
 }
 
+let shownPage = "";
 async function route() {
-  const [, page = "overview", arg] = location.hash.split("/");
-  const p = PAGES[page] || PAGES.overview;
-  document.querySelectorAll("#nav a").forEach(a => a.classList.toggle("on", a.dataset.k === page || (page === "obs" && false)));
-  document.title = `${p.title} · ECHOES`;
+  const [, page, arg] = /^#?\/?([\w-]*)\/?(.*)$/.exec(location.hash) || [];
+  if (MOVED[page]) { location.replace(MOVED[page]); return; }
+  const key = PAGES[page] ? page : "overview", p = PAGES[key];
+  document.querySelectorAll("#nav a").forEach(a => { const on = a.dataset.k === (p.menu || key); a.classList.toggle("on", on); on ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"); });
+  document.title = key === "overview" ? "ECHOES" : `${p.title} - ECHOES`;
+  $("#side").classList.remove("open"); $("#menu-btn").setAttribute("aria-expanded", "false");
   const view = $("#view");
-  if (window.Live) Live.park();  // the camera keeps running on every tab
-  if (view._cleanup) { try { view._cleanup(); } catch (e) { /* ignore */ } view._cleanup = null; }
-  view.replaceChildren();
-  try { await p.render(view, arg); } catch (e) { console.error(e); view.append(errorBox(e)); }
-  view.focus({ preventScroll: true });
+  Live.park(); Hub.park();       // the cameras keep running on every page
+  if (view._cleanup) { try { view._cleanup(); } catch (e) { console.error(e); } view._cleanup = null; }
+  view.replaceChildren(); view.className = p.wide ? "wide" : "";
+  window.scrollTo(0, 0);
+  const first = !shownPage; shownPage = key;
+  try { await p.render(view, arg || undefined); } catch (e) { console.error(e); view.append(errorBox(e, route)); }
+  if (!first && shownPage === key && !view.contains(document.activeElement)) view.focus({ preventScroll: true });
 }
 
+/* shown only while something is wrong or still starting */
 async function readiness() {
   const box = $("#ready-box");
+  let say = "";
   try {
-    const r = await fetch("/api/ready", { headers: API.key() ? { "X-API-Key": API.key() } : {} });
-    const d = await r.json();
-    const ok = d.ready;
-    box.replaceChildren(h("div", {}, h("span", { class: "dot", style: { background: ok ? "#0aac23" : "#fbb315" } }), ok ? "Models ready" : "Not ready"),
-      h("div", { class: "faint" }, ok ? `warm-up: ${d.warmup.status}` : `missing: ${(d.missing || []).join(", ") || Object.keys(d.warmup.errors || {}).join(", ")}`));
-  } catch (e) {
-    box.replaceChildren(h("div", {}, h("span", { class: "dot", style: { background: "#dc3c3d" } }), "Service unreachable"));
-  }
-}
-
-async function whoami() {
-  const chip = $("#role-chip");
-  if (!API.key()) {
-    try { await API.get("/api/audit?limit=1"); chip.textContent = "full access"; chip.className = "chip ok"; }
-    catch (e) { chip.textContent = "viewer (no key)"; }
-    return;
-  }
-  try {
-    await API.get("/api/audit?limit=1"); chip.textContent = "admin";
-  } catch (e) {
-    if (e.status === 401) { chip.textContent = "invalid key"; chip.className = "chip bad"; return; }
-    chip.textContent = "researcher or viewer key";
-  }
-  chip.className = "chip ok";
+    const d = await (await fetch("/api/ready")).json();
+    if (!d.ready) say = (d.missing || []).length ? "Some models are missing. Read the setup steps in the README." : "The models are starting. This takes about a minute.";
+  } catch (e) { say = "ECHOES is not running."; }
+  if (box.textContent !== say) box.textContent = say;
+  box.hidden = !say;
+  setTimeout(readiness, say ? 4000 : 30000);
 }
 
 document.addEventListener("DOMContentLoaded", () => {
   buildNav();
+  $("#search").prepend(icon("search", "sm"));
+  $("#menu-btn").onclick = () => $("#menu-btn").setAttribute("aria-expanded", String($("#side").classList.toggle("open")));
   window.addEventListener("hashchange", route);
-  $("#search").addEventListener("submit", async e => {
+  $("#search").addEventListener("submit", e => {
     e.preventDefault();
     const q = $("#search-q").value.trim();
-    if (!q) return;
-    const view = $("#view");
-    view.replaceChildren(h("h1", {}, `Search: ${q}`));
-    const box = h("div"); view.append(box);
-    await section(box, async () => {
-      const r = await API.get(`/api/observations?q=${encodeURIComponent(q)}&size=60`);
-      return r.items.length ? h("div", { class: "thumbs" }, r.items.map(thumbCard)) : empty("No matches.");
-    });
+    if (q) location.hash = `#/results?q=${enc(q)}`;
   });
-  const dlg = $("#key-dialog");
-  $("#key-btn").onclick = () => { $("#key-input").value = API.key(); dlg.showModal(); };
-  dlg.addEventListener("close", () => {
-    if (dlg.returnValue === "save") API.setKey($("#key-input").value.trim());
-    if (dlg.returnValue === "clear") API.setKey("");
-    whoami(); readiness(); Alarm.poll(false);
-    if (dlg.returnValue === "save" || dlg.returnValue === "clear") route();
-  });
-  route(); readiness(); whoami();
-  Alarm.init();
-  setInterval(readiness, 30000);
+  route(); readiness(); Alarm.init(); Hub.resume();
 });

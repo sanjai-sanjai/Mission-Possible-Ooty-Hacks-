@@ -8,6 +8,9 @@ Pretrained weights (public, licensed for this use):
   MegaDetector   MDV6-apa-rtdetr-c, Zenodo record 15398270          Apache-2.0 (model zoo) / CC BY 4.0 (record);
                  exported to ONNX by scripts/export_megadetector.py with the RT-DETRv2 code (Apache-2.0) bundled in
                  the PytorchWildlife 1.3.1 wheel (MIT), which is unpacked, never installed
+  D-FINE-L       onnx-community/dfine_l_obj365-ONNX (Objects365)     Apache-2.0; finds animals in herds and small ones
+  MobileSAM      ChaoningZhang/MobileSAM at a fixed commit            Apache-2.0; animal outlines, exported to ONNX by
+                 scripts/export_mobilesam.py
 """
 from __future__ import annotations
 
@@ -172,6 +175,52 @@ def megadetector(skip_download: bool):
     print("fetched  megadetector" + (" (checksum verified)" if sha256(onnx) == MD_ONNX_SHA else ""))
 
 
+def _fetch(url: str, to: Path):
+    import urllib.request
+
+    to.parent.mkdir(parents=True, exist_ok=True)
+    part = to.with_name(to.name + ".part")
+    req = urllib.request.Request(url, headers={"User-Agent": "EchoesSetup/1.0 (offline wildlife monitor)"})
+    with urllib.request.urlopen(req, timeout=60) as r, open(part, "wb") as f:
+        while b := r.read(1 << 20):
+            f.write(b)
+    part.replace(to)
+
+
+def finder_and_outlines(skip_download: bool):
+    """D-FINE-L (animal finder) and MobileSAM (outlines). Without them ECHOES still runs with MegaDetector's boxes."""
+    step("animal finder (D-FINE-L) and outlines (MobileSAM)")
+    import tempfile
+
+    from echoes.ml.vision import finder, segment
+
+    if finder.FILE.exists():
+        print("ok       d-fine" if sha256(finder.FILE) == finder.SHA256 else "WARNING  d-fine checksum differs from the pinned one")
+    elif skip_download:
+        print("MISSING  d-fine (run without --no-download)")
+    else:
+        _fetch(finder.URL, finder.FILE)
+        if sha256(finder.FILE) != finder.SHA256:
+            finder.FILE.unlink()
+            print("WARNING  d-fine: the downloaded file does not match the pinned checksum; removed, not used")
+        else:
+            print("fetched  d-fine (checksum verified)")
+    if segment.available():
+        print("ok       mobilesam")
+    elif skip_download:
+        print("MISSING  mobilesam (run without --no-download)")
+    else:
+        sys.path.insert(0, str(REPO / "scripts"))
+        import export_mobilesam as ex
+
+        with tempfile.TemporaryDirectory() as t:
+            for f in ex.FILES:
+                _fetch(f"{ex.SOURCE}/{f}", Path(t) / f)
+            # the export script refuses a weight file whose checksum differs
+            subprocess.check_call([sys.executable, str(REPO / "scripts" / "export_mobilesam.py"), "--src", t])
+        print("fetched  mobilesam (exported to ONNX)")
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--no-install", action="store_true")
@@ -185,6 +234,7 @@ def main():
     store_and_db()
     weights(a.no_download)
     megadetector(a.no_download)
+    finder_and_outlines(a.no_download)
     print("\nNext: make data-download, then the stages in README.md (or `make all`).")
 
 

@@ -229,6 +229,9 @@ def fit_open_set(profile, args):
     return True
 
 
+_policy: dict = {}  # the version in use, kept in memory: it is needed for every animal in every picture
+
+
 def load_policy(version: str | None = None) -> tuple[dict, dict]:
     """Champion decision policies and novelty scorers per modality (raises if none is registered)."""
     from ..ml.audio.perch import ModelUnavailable
@@ -237,6 +240,13 @@ def load_policy(version: str | None = None) -> tuple[dict, dict]:
     if not version:
         raise ModelUnavailable("no open-set policy is registered; run `make fit-open-set`")
     d = CKPT / "novelty" / version
+    key = (version, (d / "policy.json").stat().st_mtime_ns)
+    if _policy.get("key") != key:
+        _policy.update(key=key, value=_read_policy(d))
+    return _policy["value"]
+
+
+def _read_policy(d) -> tuple[dict, dict]:
     pol = {m: ModalityPolicy.from_dict(v) for m, v in json.loads((d / "policy.json").read_text(encoding="utf8")).items()}
     scorers = {}
     for m in pol:

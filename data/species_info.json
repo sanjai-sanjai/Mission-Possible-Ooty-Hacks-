@@ -1,5 +1,5 @@
 {
- "created": "2026-12-20T09:10:08",
+ "created": "2026-12-23T22:50:23",
  "note": "Generated from real sources only; fields without a source say 'Not available'. Add facts with a source in species_info_overrides.json (merged at read time, never overwritten).",
  "sort": "threatened first, then endemic, then most observed on iNaturalist",
  "species": [
@@ -80,6 +80,234 @@
    "importance_rank": 1
   },
   {
+   "taxon_id": 43335,
+   "scientific_name": "Equus quagga",
+   "common_name": "Plains Zebra",
+   "klass": "Mammalia",
+   "category": "Mammals",
+   "order": "Perissodactyla",
+   "family": "Equidae",
+   "genus": "Equus",
+   "conservation_status": "NT",
+   "conservation_source": "IUCN Red List",
+   "endemic": false,
+   "threatened": true,
+   "observations_count": 27400,
+   "recognised_by": {
+    "image": true,
+    "audio": false
+   },
+   "image": {
+    "file": "inat/photos/777115923.jpg",
+    "license": "cc-by-nc",
+    "credit": "(c) interessiert, some rights reserved (CC BY-NC)",
+    "source": "iNaturalist observation 421460501",
+    "source_url": "https://www.inaturalist.org/observations/421460501"
+   },
+   "sound_sample": null,
+   "description": "The plains zebra is the most common and geographically widespread species of zebra. Its range is fragmented, but spans much of southern and eastern Africa south of the Sahara. Six or seven subspecies have been recognised, including the quagga which was thought to be a separate species. More recent research supports variations in zebra populations being clines rather than subspecies.",
+   "habitat": "Not available",
+   "diet": "Not available",
+   "activity_time": "Mostly recorded in the midday (10-15), then evening (15-19)",
+   "activity_detail": {
+    "n": 200,
+    "periods": {
+     "morning (05-10)": 50,
+     "midday (10-15)": 79,
+     "night (19-24)": 8,
+     "night (00-05)": 9,
+     "evening (15-19)": 54
+    },
+    "note": "computed from iNaturalist observation times; reflects when people record the species as well as when it is active"
+   },
+   "features": "Not available",
+   "sound": "Not available",
+   "danger_level": "Not available",
+   "safety_advice": "Not available",
+   "wikipedia_url": "https://en.wikipedia.org/wiki/Equus quagga",
+   "sources": [
+    {
+     "field": "names, taxonomy, conservation status, endemic flag",
+     "source": "iNaturalist taxa API",
+     "url": "https://www.inaturalist.org/taxa/43335"
+    },
+    {
+     "field": "activity_time",
+     "source": "200 iNaturalist observation timestamps in the ECHOES dataset"
+    },
+    {
+     "field": "description",
+     "source": "Wikipedia: Plains zebra (CC BY-SA 4.0)",
+     "url": "https://en.wikipedia.org/wiki/Plains_zebra"
+    }
+   ],
+   "wikipedia": {
+    "title": "Plains zebra",
+    "url": "https://en.wikipedia.org/wiki/Plains_zebra",
+    "licence": "CC BY-SA 4.0",
+    "source": {
+     "field": "description",
+     "source": "Wikipedia: Plains zebra (CC BY-SA 4.0)",
+     "url": "https://en.wikipedia.org/wiki/Plains_zebra"
+    },
+    "revision": "1388530215",
+    "fetched": "2026-12-23T22:50:08"
+   },
+   "importance_rank": 2
+  },
+  {
+   "taxon_id": 41964,
+   "scientific_name": "Panthera leo",
+   "common_name": "Lion",
+   "klass": "Mammalia",
+   "category": "Mammals",
+   "order": "Carnivora",
+   "family": "Felidae",
+   "genus": "Panthera",
+   "conservation_status": "VU",
+   "conservation_source": "IUCN Red List",
+   "endemic": false,
+   "threatened": true,
+   "observations_count": 26912,
+   "recognised_by": {
+    "image": true,
+    "audio": false
+   },
+   "image": {
+    "file": "inat/photos/775304745.jpg",
+    "license": "cc-by-nc",
+    "credit": "(c) cattajulio, some rights reserved (CC BY-NC)",
+    "source": "iNaturalist observation 420578025",
+    "source_url": "https://www.inaturalist.org/observations/420578025"
+   },
+   "sound_sample": null,
+   "description": "The lion is a large cat of the genus Panthera that occurs in sub-Saharan Africa and India. It has a muscular, broad-chested body; a short, rounded head; round ears; and a dark, hairy tuft at the tip of its tail. It is sexually dimorphic; adult male lions are larger than females and have a prominent mane that extends from the head to the shoulders and chest.",
+   "habitat": "Not available",
+   "diet": "Not available",
+   "activity_time": "Mostly recorded in the evening (15-19), then midday (10-15)",
+   "activity_detail": {
+    "n": 197,
+    "periods": {
+     "evening (15-19)": 67,
+     "morning (05-10)": 53,
+     "midday (10-15)": 58,
+     "night (19-24)": 13,
+     "night (00-05)": 6
+    },
+    "note": "computed from iNaturalist observation times; reflects when people record the species as well as when it is active"
+   },
+   "features": "Not available",
+   "sound": "Not available",
+   "danger_level": "Not available",
+   "safety_advice": "Not available",
+   "wikipedia_url": "https://en.wikipedia.org/wiki/Panthera leo",
+   "sources": [
+    {
+     "field": "names, taxonomy, conservation status, endemic flag",
+     "source": "iNaturalist taxa API",
+     "url": "https://www.inaturalist.org/taxa/41964"
+    },
+    {
+     "field": "activity_time",
+     "source": "197 iNaturalist observation timestamps in the ECHOES dataset"
+    },
+    {
+     "field": "description",
+     "source": "Wikipedia: Lion (CC BY-SA 4.0)",
+     "url": "https://en.wikipedia.org/wiki/Lion"
+    }
+   ],
+   "wikipedia": {
+    "title": "Lion",
+    "url": "https://en.wikipedia.org/wiki/Lion",
+    "licence": "CC BY-SA 4.0",
+    "source": {
+     "field": "description",
+     "source": "Wikipedia: Lion (CC BY-SA 4.0)",
+     "url": "https://en.wikipedia.org/wiki/Lion"
+    },
+    "revision": "1391909302",
+    "fetched": "2026-12-23T22:50:16"
+   },
+   "importance_rank": 3
+  },
+  {
+   "taxon_id": 42405,
+   "scientific_name": "Syncerus caffer",
+   "common_name": "African Buffalo",
+   "klass": "Mammalia",
+   "category": "Mammals",
+   "order": "Artiodactyla",
+   "family": "Bovidae",
+   "genus": "Syncerus",
+   "conservation_status": "NT",
+   "conservation_source": "IUCN Red List",
+   "endemic": false,
+   "threatened": true,
+   "observations_count": 16859,
+   "recognised_by": {
+    "image": true,
+    "audio": false
+   },
+   "image": {
+    "file": "inat/photos/768062320.jpg",
+    "license": "cc-by-nc",
+    "credit": "(c) gwhetham, some rights reserved (CC BY-NC)",
+    "source": "iNaturalist observation 416998205",
+    "source_url": "https://www.inaturalist.org/observations/416998205"
+   },
+   "sound_sample": null,
+   "description": "The African buffalo is a large bovine native to sub-Saharan Africa. First described in 1779 by Anders Sparrman, it is the only extant species of the genus Syncerus. Four subspecies are currently recognised: the Cape buffalo, West African savanna buffalo, Central African savanna buffalo, and African forest buffalo. It is a heavily built animal with a broad head and torso, a strong neck, large horns, and a bony armour or \"boss\" across the forehead of males in most subspecies. The hair ranges in colour from rusty to black, and the tail ends with a dark tuft of hair.",
+   "habitat": "Not available",
+   "diet": "Not available",
+   "activity_time": "Mostly recorded in the morning (05-10), then midday (10-15)",
+   "activity_detail": {
+    "n": 199,
+    "periods": {
+     "evening (15-19)": 51,
+     "midday (10-15)": 63,
+     "morning (05-10)": 65,
+     "night (00-05)": 8,
+     "night (19-24)": 12
+    },
+    "note": "computed from iNaturalist observation times; reflects when people record the species as well as when it is active"
+   },
+   "features": "Not available",
+   "sound": "Not available",
+   "danger_level": "Not available",
+   "safety_advice": "Not available",
+   "wikipedia_url": "https://en.wikipedia.org/wiki/Syncerus caffer",
+   "sources": [
+    {
+     "field": "names, taxonomy, conservation status, endemic flag",
+     "source": "iNaturalist taxa API",
+     "url": "https://www.inaturalist.org/taxa/42405"
+    },
+    {
+     "field": "activity_time",
+     "source": "199 iNaturalist observation timestamps in the ECHOES dataset"
+    },
+    {
+     "field": "description",
+     "source": "Wikipedia: African buffalo (CC BY-SA 4.0)",
+     "url": "https://en.wikipedia.org/wiki/African_buffalo"
+    }
+   ],
+   "wikipedia": {
+    "title": "African buffalo",
+    "url": "https://en.wikipedia.org/wiki/African_buffalo",
+    "licence": "CC BY-SA 4.0",
+    "source": {
+     "field": "description",
+     "source": "Wikipedia: African buffalo (CC BY-SA 4.0)",
+     "url": "https://en.wikipedia.org/wiki/African_buffalo"
+    },
+    "revision": "1392896689",
+    "fetched": "2026-12-23T22:50:21"
+   },
+   "importance_rank": 4
+  },
+  {
    "taxon_id": 41963,
    "scientific_name": "Panthera pardus",
    "common_name": "Leopard",
@@ -153,7 +381,7 @@
     "revision": "1387276203",
     "fetched": "2026-12-20T09:09:15"
    },
-   "importance_rank": 2
+   "importance_rank": 5
   },
   {
    "taxon_id": 43697,
@@ -229,7 +457,7 @@
     "revision": "1389962778",
     "fetched": "2026-12-20T09:09:09"
    },
-   "importance_rank": 3
+   "importance_rank": 6
   },
   {
    "taxon_id": 41967,
@@ -305,7 +533,7 @@
     "revision": "1390629164",
     "fetched": "2026-12-20T09:09:17"
    },
-   "importance_rank": 4
+   "importance_rank": 7
   },
   {
    "taxon_id": 75053,
@@ -381,7 +609,83 @@
     "revision": "1390822016",
     "fetched": "2026-12-20T09:10:06"
    },
-   "importance_rank": 5
+   "importance_rank": 8
+  },
+  {
+   "taxon_id": 41955,
+   "scientific_name": "Acinonyx jubatus",
+   "common_name": "Cheetah",
+   "klass": "Mammalia",
+   "category": "Mammals",
+   "order": "Carnivora",
+   "family": "Felidae",
+   "genus": "Acinonyx",
+   "conservation_status": "VU",
+   "conservation_source": "IUCN Red List",
+   "endemic": false,
+   "threatened": true,
+   "observations_count": 7967,
+   "recognised_by": {
+    "image": true,
+    "audio": false
+   },
+   "image": {
+    "file": "inat/photos/753223706.jpg",
+    "license": "cc-by-nc",
+    "credit": "(c) joaniepie, some rights reserved (CC BY-NC)",
+    "source": "iNaturalist observation 409632648",
+    "source_url": "https://www.inaturalist.org/observations/409632648"
+   },
+   "sound_sample": null,
+   "description": "The cheetah is a species of large feline and the only living member of the genus Acinonyx. It is a pursuit predator and the fastest land animal, capable of running at 93–104 km/h (58–65 mph); it has evolved for speed, having powerful hindlimb muscles and a long lumbar spine. The cheetah has tawny to creamy white or pale buff fur which is marked with evenly spaced, solid black spots. The head is small and rounded, with a short snout and black tear-like facial streaks. The cheetah has a height of 67–94 cm (2.20–3.08 ft) at the shoulder, and the head-and-body length is between 1.1 and 1.5 m. Adults weigh between 21 and 65 kg.",
+   "habitat": "Not available",
+   "diet": "Not available",
+   "activity_time": "Mostly recorded in the morning (05-10), then midday (10-15)",
+   "activity_detail": {
+    "n": 196,
+    "periods": {
+     "evening (15-19)": 48,
+     "midday (10-15)": 57,
+     "morning (05-10)": 74,
+     "night (19-24)": 10,
+     "night (00-05)": 7
+    },
+    "note": "computed from iNaturalist observation times; reflects when people record the species as well as when it is active"
+   },
+   "features": "Not available",
+   "sound": "Not available",
+   "danger_level": "Not available",
+   "safety_advice": "Not available",
+   "wikipedia_url": "https://en.wikipedia.org/wiki/Acinonyx jubatus",
+   "sources": [
+    {
+     "field": "names, taxonomy, conservation status, endemic flag",
+     "source": "iNaturalist taxa API",
+     "url": "https://www.inaturalist.org/taxa/41955"
+    },
+    {
+     "field": "activity_time",
+     "source": "196 iNaturalist observation timestamps in the ECHOES dataset"
+    },
+    {
+     "field": "description",
+     "source": "Wikipedia: Cheetah (CC BY-SA 4.0)",
+     "url": "https://en.wikipedia.org/wiki/Cheetah"
+    }
+   ],
+   "wikipedia": {
+    "title": "Cheetah",
+    "url": "https://en.wikipedia.org/wiki/Cheetah",
+    "licence": "CC BY-SA 4.0",
+    "source": {
+     "field": "description",
+     "source": "Wikipedia: Cheetah (CC BY-SA 4.0)",
+     "url": "https://en.wikipedia.org/wiki/Cheetah"
+    },
+    "revision": "1391902714",
+    "fetched": "2026-12-23T22:50:17"
+   },
+   "importance_rank": 9
   },
   {
    "taxon_id": 43448,
@@ -457,7 +761,7 @@
     "revision": "1385875594",
     "fetched": "2026-12-19T22:56:03"
    },
-   "importance_rank": 6
+   "importance_rank": 10
   },
   {
    "taxon_id": 74111,
@@ -533,7 +837,7 @@
     "revision": "1387686597",
     "fetched": "2026-12-19T22:56:05"
    },
-   "importance_rank": 7
+   "importance_rank": 11
   },
   {
    "taxon_id": 41651,
@@ -609,7 +913,7 @@
     "revision": "1389552596",
     "fetched": "2026-12-20T09:09:19"
    },
-   "importance_rank": 8
+   "importance_rank": 12
   },
   {
    "taxon_id": 5538,
@@ -685,7 +989,7 @@
     "revision": "1383173260",
     "fetched": "2026-12-19T22:56:07"
    },
-   "importance_rank": 9
+   "importance_rank": 13
   },
   {
    "taxon_id": 32150,
@@ -761,7 +1065,7 @@
     "revision": "1387340399",
     "fetched": "2026-12-20T09:09:28"
    },
-   "importance_rank": 10
+   "importance_rank": 14
   },
   {
    "taxon_id": 357910,
@@ -837,7 +1141,7 @@
     "revision": "1390186088",
     "fetched": "2026-12-20T09:09:11"
    },
-   "importance_rank": 11
+   "importance_rank": 15
   },
   {
    "taxon_id": 963196,
@@ -913,7 +1217,7 @@
     "revision": "1384969975",
     "fetched": "2026-12-19T22:56:18"
    },
-   "importance_rank": 12
+   "importance_rank": 16
   },
   {
    "taxon_id": 74772,
@@ -989,7 +1293,7 @@
     "revision": "1390919979",
     "fetched": "2026-12-19T22:56:30"
    },
-   "importance_rank": 13
+   "importance_rank": 17
   },
   {
    "taxon_id": 13858,
@@ -1071,7 +1375,7 @@
     "revision": "1388096376",
     "fetched": "2026-12-19T23:21:18"
    },
-   "importance_rank": 14
+   "importance_rank": 18
   },
   {
    "taxon_id": 118552,
@@ -1147,7 +1451,7 @@
     "revision": "1392142441",
     "fetched": "2026-12-20T09:10:02"
    },
-   "importance_rank": 15
+   "importance_rank": 19
   },
   {
    "taxon_id": 47144,
@@ -1223,7 +1527,83 @@
     "revision": "1391485245",
     "fetched": "2026-12-20T09:10:00"
    },
-   "importance_rank": 16
+   "importance_rank": 20
+  },
+  {
+   "taxon_id": 411086,
+   "scientific_name": "Ardea ibis",
+   "common_name": "Western Cattle-Egret",
+   "klass": "Aves",
+   "category": "Birds",
+   "order": "Pelecaniformes",
+   "family": "Ardeidae",
+   "genus": "Ardea",
+   "conservation_status": "LC",
+   "conservation_source": "iNaturalist conservation statuses",
+   "endemic": false,
+   "threatened": false,
+   "observations_count": 106870,
+   "recognised_by": {
+    "image": true,
+    "audio": false
+   },
+   "image": {
+    "file": "inat/photos/776810070.jpg",
+    "license": "cc-by-nc",
+    "credit": "(c) jlab27, some rights reserved (CC BY-NC)",
+    "source": "iNaturalist observation 421313882",
+    "source_url": "https://www.inaturalist.org/observations/421313882"
+   },
+   "sound_sample": null,
+   "description": "The western cattle egret is a species of heron found in the tropics, subtropics and warm temperate zones. Formerly, most taxonomic authorities lumped this species and the eastern cattle egret together, but the two cattle egrets are now treated as separate species. Despite the similarities in plumage to the egrets of the genus Egretta, it is more closely related to the herons of Ardea. Originally native to parts of Africa, southwest Asia and southern Europe, it has undergone a rapid expansion in its distribution and successfully colonised much of the New World in the last century.",
+   "habitat": "Not available",
+   "diet": "Not available",
+   "activity_time": "Mostly recorded in the midday (10-15), then evening (15-19)",
+   "activity_detail": {
+    "n": 196,
+    "periods": {
+     "midday (10-15)": 101,
+     "evening (15-19)": 46,
+     "morning (05-10)": 43,
+     "night (19-24)": 3,
+     "night (00-05)": 3
+    },
+    "note": "computed from iNaturalist observation times; reflects when people record the species as well as when it is active"
+   },
+   "features": "Not available",
+   "sound": "Not available",
+   "danger_level": "Not available",
+   "safety_advice": "Not available",
+   "wikipedia_url": "https://en.wikipedia.org/wiki/Ardea ibis",
+   "sources": [
+    {
+     "field": "names, taxonomy, conservation status, endemic flag",
+     "source": "iNaturalist taxa API",
+     "url": "https://www.inaturalist.org/taxa/411086"
+    },
+    {
+     "field": "activity_time",
+     "source": "196 iNaturalist observation timestamps in the ECHOES dataset"
+    },
+    {
+     "field": "description",
+     "source": "Wikipedia: Western cattle egret (CC BY-SA 4.0)",
+     "url": "https://en.wikipedia.org/wiki/Western_cattle_egret"
+    }
+   ],
+   "wikipedia": {
+    "title": "Western cattle egret",
+    "url": "https://en.wikipedia.org/wiki/Western_cattle_egret",
+    "licence": "CC BY-SA 4.0",
+    "source": {
+     "field": "description",
+     "source": "Wikipedia: Western cattle egret (CC BY-SA 4.0)",
+     "url": "https://en.wikipedia.org/wiki/Western_cattle_egret"
+    },
+    "revision": "1389272782",
+    "fetched": "2026-12-23T22:50:14"
+   },
+   "importance_rank": 21
   },
   {
    "taxon_id": 42134,
@@ -1299,7 +1679,7 @@
     "revision": "1391543351",
     "fetched": "2026-12-20T09:09:21"
    },
-   "importance_rank": 17
+   "importance_rank": 22
   },
   {
    "taxon_id": 204454,
@@ -1381,7 +1761,7 @@
     "revision": "1387389559",
     "fetched": "2026-12-19T22:56:41"
    },
-   "importance_rank": 18
+   "importance_rank": 23
   },
   {
    "taxon_id": 1455918,
@@ -1457,7 +1837,7 @@
     "revision": "1389761743",
     "fetched": "2026-12-19T22:56:10"
    },
-   "importance_rank": 19
+   "importance_rank": 24
   },
   {
    "taxon_id": 74113,
@@ -1533,7 +1913,7 @@
     "revision": "1391834697",
     "fetched": "2026-12-20T09:10:04"
    },
-   "importance_rank": 20
+   "importance_rank": 25
   },
   {
    "taxon_id": 1204,
@@ -1615,7 +1995,7 @@
     "revision": "1388817474",
     "fetched": "2026-12-19T22:56:07"
    },
-   "importance_rank": 21
+   "importance_rank": 26
   },
   {
    "taxon_id": 13688,
@@ -1691,7 +2071,7 @@
     "revision": "1387887606",
     "fetched": "2026-12-19T23:20:22"
    },
-   "importance_rank": 22
+   "importance_rank": 27
   },
   {
    "taxon_id": 18911,
@@ -1773,7 +2153,7 @@
     "revision": "1389919830",
     "fetched": "2026-12-19T22:56:39"
    },
-   "importance_rank": 23
+   "importance_rank": 28
   },
   {
    "taxon_id": 204491,
@@ -1855,7 +2235,7 @@
     "revision": "1389223301",
     "fetched": "2026-12-19T22:56:11"
    },
-   "importance_rank": 24
+   "importance_rank": 29
   },
   {
    "taxon_id": 62345,
@@ -1931,7 +2311,7 @@
     "revision": "1354951131",
     "fetched": "2026-12-19T22:56:09"
    },
-   "importance_rank": 25
+   "importance_rank": 30
   },
   {
    "taxon_id": 31281,
@@ -2007,7 +2387,7 @@
     "revision": "1358277472",
     "fetched": "2026-12-19T22:56:06"
    },
-   "importance_rank": 26
+   "importance_rank": 31
   },
   {
    "taxon_id": 8026,
@@ -2089,7 +2469,7 @@
     "revision": "1390068364",
     "fetched": "2026-12-19T22:56:50"
    },
-   "importance_rank": 27
+   "importance_rank": 32
   },
   {
    "taxon_id": 14591,
@@ -2171,7 +2551,7 @@
     "revision": "1386483297",
     "fetched": "2026-12-19T22:56:04"
    },
-   "importance_rank": 28
+   "importance_rank": 33
   },
   {
    "taxon_id": 204519,
@@ -2253,7 +2633,7 @@
     "revision": "1390687753",
     "fetched": "2026-12-19T22:56:16"
    },
-   "importance_rank": 29
+   "importance_rank": 34
   },
   {
    "taxon_id": 8277,
@@ -2335,7 +2715,7 @@
     "revision": "1373899377",
     "fetched": "2026-12-19T22:56:45"
    },
-   "importance_rank": 30
+   "importance_rank": 35
   },
   {
    "taxon_id": 14593,
@@ -2417,7 +2797,7 @@
     "revision": "1386483279",
     "fetched": "2026-12-19T22:56:18"
    },
-   "importance_rank": 31
+   "importance_rank": 36
   },
   {
    "taxon_id": 8031,
@@ -2499,7 +2879,7 @@
     "revision": "1390638624",
     "fetched": "2026-12-19T22:56:42"
    },
-   "importance_rank": 32
+   "importance_rank": 37
   },
   {
    "taxon_id": 199,
@@ -2581,7 +2961,83 @@
     "revision": "1357326727",
     "fetched": "2026-12-19T23:21:13"
    },
-   "importance_rank": 33
+   "importance_rank": 38
+  },
+  {
+   "taxon_id": 42278,
+   "scientific_name": "Aepyceros melampus",
+   "common_name": "Impala",
+   "klass": "Mammalia",
+   "category": "Mammals",
+   "order": "Artiodactyla",
+   "family": "Bovidae",
+   "genus": "Aepyceros",
+   "conservation_status": "LC",
+   "conservation_source": "iNaturalist conservation statuses",
+   "endemic": false,
+   "threatened": false,
+   "observations_count": 20004,
+   "recognised_by": {
+    "image": true,
+    "audio": false
+   },
+   "image": {
+    "file": "inat/photos/776232941.jpg",
+    "license": "cc-by-nc",
+    "credit": "(c) Stephane Philizot, some rights reserved (CC BY-NC)",
+    "source": "iNaturalist observation 421038631",
+    "source_url": "https://www.inaturalist.org/observations/421038631"
+   },
+   "sound_sample": null,
+   "description": "The impala or rooibok is a medium-sized antelope found in eastern and southern Africa. The only extant member of the genus Aepyceros, and tribe Aepycerotini, it was first described to Europeans by German zoologist Hinrich Lichtenstein in 1812. Two subspecies are recognised—the grassland-dwelling common impala, and the larger and darker black-faced impala, which lives in slightly more arid, scrubland environments. The impala reaches 70–92 cm (28–36 in) at the shoulder and weighs 40–65 kg (88–143 lb). It features a glossy, reddish brown coat. The male's slender, lyre-shaped horns are 45–92 cm (18–36 in) long.",
+   "habitat": "Not available",
+   "diet": "Not available",
+   "activity_time": "Mostly recorded in the midday (10-15), then morning (05-10)",
+   "activity_detail": {
+    "n": 199,
+    "periods": {
+     "evening (15-19)": 61,
+     "night (00-05)": 3,
+     "morning (05-10)": 63,
+     "midday (10-15)": 67,
+     "night (19-24)": 5
+    },
+    "note": "computed from iNaturalist observation times; reflects when people record the species as well as when it is active"
+   },
+   "features": "Not available",
+   "sound": "Not available",
+   "danger_level": "Not available",
+   "safety_advice": "Not available",
+   "wikipedia_url": "https://en.wikipedia.org/wiki/Aepyceros melampus",
+   "sources": [
+    {
+     "field": "names, taxonomy, conservation status, endemic flag",
+     "source": "iNaturalist taxa API",
+     "url": "https://www.inaturalist.org/taxa/42278"
+    },
+    {
+     "field": "activity_time",
+     "source": "199 iNaturalist observation timestamps in the ECHOES dataset"
+    },
+    {
+     "field": "description",
+     "source": "Wikipedia: Impala (CC BY-SA 4.0)",
+     "url": "https://en.wikipedia.org/wiki/Impala"
+    }
+   ],
+   "wikipedia": {
+    "title": "Impala",
+    "url": "https://en.wikipedia.org/wiki/Impala",
+    "licence": "CC BY-SA 4.0",
+    "source": {
+     "field": "description",
+     "source": "Wikipedia: Impala (CC BY-SA 4.0)",
+     "url": "https://en.wikipedia.org/wiki/Impala"
+    },
+    "revision": "1391573090",
+    "fetched": "2026-12-23T22:50:06"
+   },
+   "importance_rank": 39
   },
   {
    "taxon_id": 12035,
@@ -2657,7 +3113,7 @@
     "revision": "1386479281",
     "fetched": "2026-12-19T23:21:04"
    },
-   "importance_rank": 34
+   "importance_rank": 40
   },
   {
    "taxon_id": 4871,
@@ -2739,7 +3195,7 @@
     "revision": "1381132758",
     "fetched": "2026-12-19T23:21:09"
    },
-   "importance_rank": 35
+   "importance_rank": 41
   },
   {
    "taxon_id": 204510,
@@ -2821,7 +3277,7 @@
     "revision": "1387169642",
     "fetched": "2026-12-19T22:56:36"
    },
-   "importance_rank": 36
+   "importance_rank": 42
   },
   {
    "taxon_id": 5158,
@@ -2897,7 +3353,83 @@
     "revision": "1384615742",
     "fetched": "2026-12-19T22:56:15"
    },
-   "importance_rank": 37
+   "importance_rank": 43
+  },
+  {
+   "taxon_id": 20526,
+   "scientific_name": "Struthio camelus",
+   "common_name": "Common Ostrich",
+   "klass": "Aves",
+   "category": "Birds",
+   "order": "Struthioniformes",
+   "family": "Struthionidae",
+   "genus": "Struthio",
+   "conservation_status": "LC",
+   "conservation_source": "iNaturalist conservation statuses",
+   "endemic": false,
+   "threatened": false,
+   "observations_count": 17005,
+   "recognised_by": {
+    "image": true,
+    "audio": false
+   },
+   "image": {
+    "file": "inat/photos/776776745.jpg",
+    "license": "cc-by",
+    "credit": "(c) Lisa Hester, some rights reserved (CC BY)",
+    "source": "iNaturalist observation 421300720",
+    "source_url": "https://www.inaturalist.org/observations/421300720"
+   },
+   "sound_sample": null,
+   "description": "The common ostrich, or simply ostrich, is a species of flightless bird native to certain areas of Africa and is the largest living species of bird. The common ostrich is one of two extant species of ostriches, the only living members of the genus Struthio in the ratite group of birds. The other is the Somali ostrich, which has been recognised as a distinct species by BirdLife International since 2014, having been previously considered a distinctive subspecies of ostrich.",
+   "habitat": "Not available",
+   "diet": "Not available",
+   "activity_time": "Mostly recorded in the midday (10-15), then evening (15-19)",
+   "activity_detail": {
+    "n": 192,
+    "periods": {
+     "evening (15-19)": 49,
+     "night (00-05)": 4,
+     "night (19-24)": 5,
+     "midday (10-15)": 88,
+     "morning (05-10)": 46
+    },
+    "note": "computed from iNaturalist observation times; reflects when people record the species as well as when it is active"
+   },
+   "features": "Not available",
+   "sound": "Not available",
+   "danger_level": "Not available",
+   "safety_advice": "Not available",
+   "wikipedia_url": "https://en.wikipedia.org/wiki/Struthio camelus",
+   "sources": [
+    {
+     "field": "names, taxonomy, conservation status, endemic flag",
+     "source": "iNaturalist taxa API",
+     "url": "https://www.inaturalist.org/taxa/20526"
+    },
+    {
+     "field": "activity_time",
+     "source": "192 iNaturalist observation timestamps in the ECHOES dataset"
+    },
+    {
+     "field": "description",
+     "source": "Wikipedia: Common ostrich (CC BY-SA 4.0)",
+     "url": "https://en.wikipedia.org/wiki/Common_ostrich"
+    }
+   ],
+   "wikipedia": {
+    "title": "Common ostrich",
+    "url": "https://en.wikipedia.org/wiki/Common_ostrich",
+    "licence": "CC BY-SA 4.0",
+    "source": {
+     "field": "description",
+     "source": "Wikipedia: Common ostrich (CC BY-SA 4.0)",
+     "url": "https://en.wikipedia.org/wiki/Common_ostrich"
+    },
+    "revision": "1391447428",
+    "fetched": "2026-12-23T22:50:12"
+   },
+   "importance_rank": 44
   },
   {
    "taxon_id": 4993,
@@ -2973,7 +3505,7 @@
     "revision": "1367636860",
     "fetched": "2026-12-19T22:56:21"
    },
-   "importance_rank": 38
+   "importance_rank": 45
   },
   {
    "taxon_id": 144458,
@@ -3049,7 +3581,7 @@
     "revision": "1375983332",
     "fetched": "2026-12-19T22:56:32"
    },
-   "importance_rank": 39
+   "importance_rank": 46
   },
   {
    "taxon_id": 2229,
@@ -3125,7 +3657,7 @@
     "revision": "1384502222",
     "fetched": "2026-12-19T22:56:17"
    },
-   "importance_rank": 40
+   "importance_rank": 47
   },
   {
    "taxon_id": 15347,
@@ -3207,7 +3739,83 @@
     "revision": "1391115640",
     "fetched": "2026-12-19T23:21:07"
    },
-   "importance_rank": 41
+   "importance_rank": 48
+  },
+  {
+   "taxon_id": 42280,
+   "scientific_name": "Connochaetes taurinus",
+   "common_name": "Common Wildebeest",
+   "klass": "Mammalia",
+   "category": "Mammals",
+   "order": "Artiodactyla",
+   "family": "Bovidae",
+   "genus": "Connochaetes",
+   "conservation_status": "LC",
+   "conservation_source": "iNaturalist conservation statuses",
+   "endemic": false,
+   "threatened": false,
+   "observations_count": 14371,
+   "recognised_by": {
+    "image": true,
+    "audio": false
+   },
+   "image": {
+    "file": "inat/photos/771509444.jpg",
+    "license": "cc-by-nc",
+    "credit": "(c) joat, some rights reserved (CC BY-NC)",
+    "source": "iNaturalist observation 418722393",
+    "source_url": "https://www.inaturalist.org/observations/418722393"
+   },
+   "sound_sample": null,
+   "description": "The blue wildebeest, also called the common wildebeest, white-bearded gnu or brindled gnu, is a large antelope and one of the two species of wildebeest. It is placed in the genus Connochaetes and family Bovidae, and has a close taxonomic relationship with the black wildebeest. The blue wildebeest is known to have five subspecies.",
+   "habitat": "Not available",
+   "diet": "Not available",
+   "activity_time": "Mostly recorded in the midday (10-15), then morning (05-10)",
+   "activity_detail": {
+    "n": 197,
+    "periods": {
+     "midday (10-15)": 66,
+     "evening (15-19)": 58,
+     "night (00-05)": 6,
+     "night (19-24)": 7,
+     "morning (05-10)": 60
+    },
+    "note": "computed from iNaturalist observation times; reflects when people record the species as well as when it is active"
+   },
+   "features": "Not available",
+   "sound": "Not available",
+   "danger_level": "Not available",
+   "safety_advice": "Not available",
+   "wikipedia_url": "https://en.wikipedia.org/wiki/Connochaetes taurinus",
+   "sources": [
+    {
+     "field": "names, taxonomy, conservation status, endemic flag",
+     "source": "iNaturalist taxa API",
+     "url": "https://www.inaturalist.org/taxa/42280"
+    },
+    {
+     "field": "activity_time",
+     "source": "197 iNaturalist observation timestamps in the ECHOES dataset"
+    },
+    {
+     "field": "description",
+     "source": "Wikipedia: Blue wildebeest (CC BY-SA 4.0)",
+     "url": "https://en.wikipedia.org/wiki/Blue_wildebeest"
+    }
+   ],
+   "wikipedia": {
+    "title": "Blue wildebeest",
+    "url": "https://en.wikipedia.org/wiki/Blue_wildebeest",
+    "licence": "CC BY-SA 4.0",
+    "source": {
+     "field": "description",
+     "source": "Wikipedia: Blue wildebeest (CC BY-SA 4.0)",
+     "url": "https://en.wikipedia.org/wiki/Blue_wildebeest"
+    },
+    "revision": "1385377783",
+    "fetched": "2026-12-23T22:50:19"
+   },
+   "importance_rank": 49
   },
   {
    "taxon_id": 145193,
@@ -3289,7 +3897,7 @@
     "revision": "1364949552",
     "fetched": "2026-12-19T22:56:28"
    },
-   "importance_rank": 42
+   "importance_rank": 50
   },
   {
    "taxon_id": 1677,
@@ -3371,7 +3979,7 @@
     "revision": "1384626342",
     "fetched": "2026-12-19T22:56:42"
    },
-   "importance_rank": 43
+   "importance_rank": 51
   },
   {
    "taxon_id": 367521,
@@ -3453,7 +4061,7 @@
     "revision": "1392093822",
     "fetched": "2026-12-19T22:56:41"
    },
-   "importance_rank": 44
+   "importance_rank": 52
   },
   {
    "taxon_id": 1583224,
@@ -3535,7 +4143,7 @@
     "revision": "1361279334",
     "fetched": "2026-12-19T23:21:11"
    },
-   "importance_rank": 45
+   "importance_rank": 53
   },
   {
    "taxon_id": 42166,
@@ -3611,7 +4219,7 @@
     "revision": "1387773718",
     "fetched": "2026-12-19T22:56:20"
    },
-   "importance_rank": 46
+   "importance_rank": 54
   },
   {
    "taxon_id": 204502,
@@ -3687,7 +4295,7 @@
     "revision": "1387343882",
     "fetched": "2026-12-19T22:56:13"
    },
-   "importance_rank": 47
+   "importance_rank": 55
   },
   {
    "taxon_id": 12910,
@@ -3763,7 +4371,7 @@
     "revision": "1389201948",
     "fetched": "2026-12-19T22:56:15"
    },
-   "importance_rank": 48
+   "importance_rank": 56
   },
   {
    "taxon_id": 7938,
@@ -3845,7 +4453,7 @@
     "revision": "1387343802",
     "fetched": "2026-12-19T22:56:46"
    },
-   "importance_rank": 49
+   "importance_rank": 57
   },
   {
    "taxon_id": 1289423,
@@ -3927,7 +4535,7 @@
     "revision": "1389533959",
     "fetched": "2026-12-19T23:20:25"
    },
-   "importance_rank": 50
+   "importance_rank": 58
   },
   {
    "taxon_id": 145146,
@@ -4009,7 +4617,7 @@
     "revision": "1387263878",
     "fetched": "2026-12-19T23:21:14"
    },
-   "importance_rank": 51
+   "importance_rank": 59
   },
   {
    "taxon_id": 20012,
@@ -4091,7 +4699,7 @@
     "revision": "1385828276",
     "fetched": "2026-12-19T22:56:45"
    },
-   "importance_rank": 52
+   "importance_rank": 60
   },
   {
    "taxon_id": 7711,
@@ -4173,7 +4781,7 @@
     "revision": "1380730887",
     "fetched": "2026-12-19T22:56:37"
    },
-   "importance_rank": 53
+   "importance_rank": 61
   },
   {
    "taxon_id": 8305,
@@ -4255,7 +4863,83 @@
     "revision": "1354933807",
     "fetched": "2026-12-19T22:56:39"
    },
-   "importance_rank": 54
+   "importance_rank": 62
+  },
+  {
+   "taxon_id": 42283,
+   "scientific_name": "Antidorcas marsupialis",
+   "common_name": "Springbok",
+   "klass": "Mammalia",
+   "category": "Mammals",
+   "order": "Artiodactyla",
+   "family": "Bovidae",
+   "genus": "Antidorcas",
+   "conservation_status": "LC",
+   "conservation_source": "iNaturalist conservation statuses",
+   "endemic": false,
+   "threatened": false,
+   "observations_count": 6145,
+   "recognised_by": {
+    "image": true,
+    "audio": false
+   },
+   "image": {
+    "file": "inat/photos/755487471.jpg",
+    "license": "cc0",
+    "credit": "no rights reserved",
+    "source": "iNaturalist observation 410754862",
+    "source_url": "https://www.inaturalist.org/observations/410754862"
+   },
+   "sound_sample": null,
+   "description": "The springbok or springbuck is an antelope found mainly in south and southwest Africa. The sole living member of the genus Antidorcas, this bovid was first described by the German zoologist Eberhard August Wilhelm von Zimmermann in 1780. Three subspecies are identified. A slender, long-legged antelope, the springbok reaches 71 to 86 cm at the shoulder and weighs between 27 and 42 kg. Both sexes have a pair of black, 35 to 50 cm long horns that curve backwards. The springbok is characterised by a white face, a dark stripe running from the eyes to the mouth, a light brown coat marked by a reddish-brown stripe that runs from the upper foreleg to the buttocks across the flanks like the Thomson's gazelle, and a white rump flap.",
+   "habitat": "Not available",
+   "diet": "Not available",
+   "activity_time": "Mostly recorded in the midday (10-15), then evening (15-19)",
+   "activity_detail": {
+    "n": 196,
+    "periods": {
+     "midday (10-15)": 75,
+     "morning (05-10)": 48,
+     "evening (15-19)": 56,
+     "night (19-24)": 6,
+     "night (00-05)": 11
+    },
+    "note": "computed from iNaturalist observation times; reflects when people record the species as well as when it is active"
+   },
+   "features": "Not available",
+   "sound": "Not available",
+   "danger_level": "Not available",
+   "safety_advice": "Not available",
+   "wikipedia_url": "https://en.wikipedia.org/wiki/Antidorcas marsupialis",
+   "sources": [
+    {
+     "field": "names, taxonomy, conservation status, endemic flag",
+     "source": "iNaturalist taxa API",
+     "url": "https://www.inaturalist.org/taxa/42283"
+    },
+    {
+     "field": "activity_time",
+     "source": "196 iNaturalist observation timestamps in the ECHOES dataset"
+    },
+    {
+     "field": "description",
+     "source": "Wikipedia: Springbok (CC BY-SA 4.0)",
+     "url": "https://en.wikipedia.org/wiki/Springbok"
+    }
+   ],
+   "wikipedia": {
+    "title": "Springbok",
+    "url": "https://en.wikipedia.org/wiki/Springbok",
+    "licence": "CC BY-SA 4.0",
+    "source": {
+     "field": "description",
+     "source": "Wikipedia: Springbok (CC BY-SA 4.0)",
+     "url": "https://en.wikipedia.org/wiki/Springbok"
+    },
+    "revision": "1380373272",
+    "fetched": "2026-12-23T22:50:10"
+   },
+   "importance_rank": 63
   },
   {
    "taxon_id": 28868,
@@ -4331,7 +5015,7 @@
     "revision": "1387340909",
     "fetched": "2026-12-20T09:09:30"
    },
-   "importance_rank": 55
+   "importance_rank": 64
   },
   {
    "taxon_id": 45938,
@@ -4413,7 +5097,7 @@
     "revision": "1391192415",
     "fetched": "2026-12-19T22:56:50"
    },
-   "importance_rank": 56
+   "importance_rank": 65
   },
   {
    "taxon_id": 558550,
@@ -4489,7 +5173,7 @@
     "revision": "1361124114",
     "fetched": "2026-12-19T23:20:08"
    },
-   "importance_rank": 57
+   "importance_rank": 66
   },
   {
    "taxon_id": 1289691,
@@ -4569,7 +5253,7 @@
     "revision": "1378738612",
     "fetched": "2026-12-19T23:21:16"
    },
-   "importance_rank": 58
+   "importance_rank": 67
   },
   {
    "taxon_id": 980260,
@@ -4645,7 +5329,7 @@
     "revision": "1385827151",
     "fetched": "2026-12-19T23:20:18"
    },
-   "importance_rank": 59
+   "importance_rank": 68
   },
   {
    "taxon_id": 549464,
@@ -4721,7 +5405,7 @@
     "revision": "1387261846",
     "fetched": "2026-12-19T22:56:28"
    },
-   "importance_rank": 60
+   "importance_rank": 69
   },
   {
    "taxon_id": 979697,
@@ -4797,7 +5481,7 @@
     "revision": "1386471918",
     "fetched": "2026-12-19T22:56:25"
    },
-   "importance_rank": 61
+   "importance_rank": 70
   },
   {
    "taxon_id": 5540,
@@ -4879,7 +5563,7 @@
     "revision": "1388010666",
     "fetched": "2026-12-19T22:56:44"
    },
-   "importance_rank": 62
+   "importance_rank": 71
   },
   {
    "taxon_id": 2208,
@@ -4955,7 +5639,7 @@
     "revision": "1355113052",
     "fetched": "2026-12-19T23:20:10"
    },
-   "importance_rank": 63
+   "importance_rank": 72
   },
   {
    "taxon_id": 367536,
@@ -5037,7 +5721,7 @@
     "revision": "1383173151",
     "fetched": "2026-12-19T22:56:13"
    },
-   "importance_rank": 64
+   "importance_rank": 73
   },
   {
    "taxon_id": 53492,
@@ -5113,7 +5797,7 @@
     "revision": "1387340381",
     "fetched": "2026-12-20T09:09:23"
    },
-   "importance_rank": 65
+   "importance_rank": 74
   },
   {
    "taxon_id": 46030,
@@ -5189,7 +5873,7 @@
     "revision": "1356419529",
     "fetched": "2026-12-19T22:56:03"
    },
-   "importance_rank": 66
+   "importance_rank": 75
   },
   {
    "taxon_id": 144575,
@@ -5271,7 +5955,7 @@
     "revision": "1379599799",
     "fetched": "2026-12-19T22:56:40"
    },
-   "importance_rank": 67
+   "importance_rank": 76
   },
   {
    "taxon_id": 68532,
@@ -5346,7 +6030,7 @@
     "revision": "1327796800",
     "fetched": "2026-12-19T23:20:26"
    },
-   "importance_rank": 68
+   "importance_rank": 77
   },
   {
    "taxon_id": 26433,
@@ -5422,7 +6106,7 @@
     "revision": "1328150308",
     "fetched": "2026-12-19T22:56:12"
    },
-   "importance_rank": 69
+   "importance_rank": 78
   },
   {
    "taxon_id": 717333,
@@ -5498,7 +6182,7 @@
     "revision": "1379696651",
     "fetched": "2026-12-19T22:56:10"
    },
-   "importance_rank": 70
+   "importance_rank": 79
   },
   {
    "taxon_id": 797730,
@@ -5574,7 +6258,7 @@
     "revision": "1327795409",
     "fetched": "2026-12-19T23:20:21"
    },
-   "importance_rank": 71
+   "importance_rank": 80
   },
   {
    "taxon_id": 1304708,
@@ -5650,7 +6334,7 @@
     "revision": "1388013355",
     "fetched": "2026-12-19T22:56:05"
    },
-   "importance_rank": 72
+   "importance_rank": 81
   },
   {
    "taxon_id": 30687,
@@ -5726,7 +6410,7 @@
     "revision": "1391563773",
     "fetched": "2026-12-20T09:09:25"
    },
-   "importance_rank": 73
+   "importance_rank": 82
   },
   {
    "taxon_id": 26530,
@@ -5802,7 +6486,7 @@
     "revision": "1383504348",
     "fetched": "2026-12-19T22:56:08"
    },
-   "importance_rank": 74
+   "importance_rank": 83
   },
   {
    "taxon_id": 495192,
@@ -5878,7 +6562,7 @@
     "revision": "1385809060",
     "fetched": "2026-12-19T22:56:19"
    },
-   "importance_rank": 75
+   "importance_rank": 84
   },
   {
    "taxon_id": 18974,
@@ -5954,7 +6638,7 @@
     "revision": "1390448017",
     "fetched": "2026-12-19T22:56:31"
    },
-   "importance_rank": 76
+   "importance_rank": 85
   },
   {
    "taxon_id": 20800,
@@ -6030,7 +6714,7 @@
     "revision": "1382256853",
     "fetched": "2026-12-19T23:21:01"
    },
-   "importance_rank": 77
+   "importance_rank": 86
   },
   {
    "taxon_id": 96224,
@@ -6106,7 +6790,7 @@
     "revision": "1365324293",
     "fetched": "2026-12-20T09:09:26"
    },
-   "importance_rank": 78
+   "importance_rank": 87
   },
   {
    "taxon_id": 68530,
@@ -6182,7 +6866,7 @@
     "revision": "1374709557",
     "fetched": "2026-12-19T23:20:17"
    },
-   "importance_rank": 79
+   "importance_rank": 88
   },
   {
    "taxon_id": 65182,
@@ -6258,7 +6942,7 @@
     "revision": "1328150497",
     "fetched": "2026-12-19T22:56:14"
    },
-   "importance_rank": 80
+   "importance_rank": 89
   },
   {
    "taxon_id": 37551,
@@ -6334,7 +7018,7 @@
     "revision": "1354925802",
     "fetched": "2026-12-19T23:21:03"
    },
-   "importance_rank": 81
+   "importance_rank": 90
   },
   {
    "taxon_id": 145147,
@@ -6410,7 +7094,7 @@
     "revision": "1380730908",
     "fetched": "2026-12-19T23:20:15"
    },
-   "importance_rank": 82
+   "importance_rank": 91
   },
   {
    "taxon_id": 1161478,
@@ -6486,7 +7170,7 @@
     "revision": "1388113010",
     "fetched": "2026-12-19T23:20:12"
    },
-   "importance_rank": 83
+   "importance_rank": 92
   }
  ]
 }

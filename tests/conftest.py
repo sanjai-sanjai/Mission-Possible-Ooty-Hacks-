@@ -18,6 +18,10 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import pytest  # noqa: E402
 
+from echoes.services.power import full_speed  # noqa: E402
+
+full_speed()  # Windows slows windowless programs on battery, and the tests are one
+
 RESEARCHER = {"X-API-Key": os.environ["ECHOES_RESEARCHER_KEY"]}
 ADMIN = {"X-API-Key": os.environ["ECHOES_ADMIN_KEY"]}
 
@@ -45,3 +49,11 @@ def champion(name):
 
 needs_models = pytest.mark.skipif(not all(champion(n) for n in ("vision-species", "audio-species", "novelty")),
                                   reason="trained models are not registered yet (run the training stages)")
+
+
+@pytest.fixture(autouse=True)
+def fresh_limits():
+    """The upload limit counts per minute, so the uploads of one test must not use up the limit of the next one."""
+    from echoes.api.security import limiter
+
+    limiter.b.clear()

@@ -77,8 +77,10 @@ OUTPUT_FILES = {  # file -> pipeline stage that writes it
     "cv_posterior.csv": "evaluate", "metrics.json": "evaluate", "twins.json": "twins",
     "autopsy.csv": "autopsy", "trend_calls.csv": "calls", "audit_plan.json": "planner",
     "planner_backtest.json": "planner", "report.json": "report", "run_log.json": "run",
+    "model.json": "model",  # the trained model itself: answers new sites without refitting (model.py)
 }
 
+# New sites (POST /api/ghost/predict and /predict-files) use the trained model in model.json, not a stored result.
 # GET routes served by echoes/api/ghost.py and read by apps/frontend/js/pages-ghost.js
 API_ROUTES = {
     "/api/ghost/summary": "report.json",
@@ -90,6 +92,8 @@ API_ROUTES = {
     "/api/ghost/twins": "twins.json",
     "/api/ghost/metrics": "metrics.json",
     "/api/ghost/plan": "audit_plan.json",  # ?budget=N re-plans live
+    "/api/ghost/model": "model.json",  # what the model learned from, its species and typical values
+    "/api/ghost/landscape": "site_wave.csv",  # plus calls, histories, posterior, truth_cal, plan, report: the 3D view
 }
 
 

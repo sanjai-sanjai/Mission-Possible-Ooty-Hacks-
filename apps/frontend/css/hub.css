@@ -1,0 +1,62 @@
+/* Center Hub: a wall of cameras. The cameras are the only dark surface on the page, like monitors in a control room. */
+.hub-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px 32px; flex-wrap: wrap; margin-bottom: 30px; }
+.hub-head .lede { margin: 0; }
+.hub-empty { display: grid; justify-items: center; align-content: center; gap: 14px; min-height: 440px; padding: 40px 24px; border-radius: 20px; background: #10231e; color: #d5e6df; text-align: center; }
+.hub-empty .icon { width: 54px; height: 54px; stroke-width: 1.3; }
+.hub-empty h2 { color: #fff; margin: 6px 0 0; }
+.hub-empty .btn { margin-top: 14px; }
+.hub-empty .btn .icon { width: 22px; height: 22px; stroke-width: 1.75; }
+
+.wall { display: grid; grid-template-columns: repeat(var(--cols, 1), minmax(0, 1fr)); gap: 10px; }
+.wall[data-n="1"] { max-width: calc((100vh - 250px) * 16 / 9); min-width: min(100%, 560px); margin: 0 auto; }
+.cam { position: relative; aspect-ratio: 16 / 9; background: #10231e; border-radius: 14px; overflow: hidden; color: #d5e6df; }
+.cam-stage, .cam .live-video { position: absolute; inset: 0; width: 100%; height: 100%; }
+.cam .live-video { object-fit: cover; }   /* no empty bars: every tile is 16:9, like a phone held sideways */
+.cam.danger::after { content: ""; position: absolute; inset: 0; border: 5px solid #ff5a4f; border-radius: inherit; pointer-events: none; z-index: 5; }
+.cam .live-off { gap: 14px; background: #10231e; }
+.cam-top { position: absolute; inset: 0 0 auto 0; z-index: 6; display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; padding: 12px; pointer-events: none; }
+.cam-top > * { pointer-events: auto; }
+.cam-name { display: flex; gap: 9px; align-items: center; min-width: 0; padding: 5px 13px; border-radius: 99px; background: rgba(16, 35, 30, .82); color: #fff; font-size: 15px; }
+.cam-name b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.cam-name > i { width: 10px; height: 10px; flex: none; border-radius: 50%; background: #9fb5ad; }
+.cam-name > i.ok { background: #35d07f; } .cam-name > i.bad { background: #ff6b5e; }
+.cam-rec { display: inline-flex; gap: 7px; align-items: center; padding-left: 4px; }
+.cam-rec .rec-dot { width: 9px; height: 9px; background: #ff6b5e; }
+.cam-tools { display: flex; gap: 6px; flex: none; }
+.cam-tools button { display: grid; place-items: center; width: 34px; height: 34px; padding: 0; border: 0; border-radius: 10px; background: rgba(16, 35, 30, .82); color: #fff; cursor: pointer; }
+.cam-tools button:hover { background: #fff; color: #12312b; }
+.cam-tools button:focus-visible, .cam .btn:focus-visible, .hub-empty .btn:focus-visible { outline-color: #b9aef5; }
+.cam .live-label { left: 12px; bottom: 12px; padding: 7px 14px; border-radius: 11px; font-size: 14.5px; max-width: calc(100% - 24px); }
+.cam .live-label b { font-size: 19px; }
+.wall.one-big .cam.big { grid-area: 1 / 1 / span 3 / span 3; order: -1; align-self: start; }   /* the others stay in sight beside it */
+.wall.one-big .cam:not(.big) .cam-tools button + button { display: none; }
+.wall.one-big .cam:not(.big) .live-label { padding: 4px 11px; font-size: 0; }
+.wall.one-big .cam:not(.big) .live-label b { font-size: 15px; }
+.hub-exit { display: none; }
+.hub-full { overflow: hidden; }
+.hub-full .wall { position: fixed; inset: 0; z-index: 1000; max-width: none; margin: 0; padding: 10px; background: #0a1713; place-content: center;
+  grid-template-columns: repeat(var(--cols, 1), min((100vw - 10px) / var(--cols, 1) - 10px, ((100vh - 10px) / var(--rows, 1) - 10px) * 16 / 9)); }
+.hub-full .wall[data-n="1"], .hub-full .wall.one-big { padding: 0; }   /* one camera, or the enlarged one, fills the whole screen */
+.hub-full .wall[data-n="1"] .cam, .hub-full .wall.one-big .cam.big { position: absolute; inset: 0; grid-area: auto; place-self: stretch; aspect-ratio: auto; border-radius: 0; }
+.hub-full .wall.one-big { place-content: end; grid: repeat(4, auto) / auto-flow 15vw; padding: 0 22px 84px 0; }   /* the others stand small on top of it */
+.hub-full .wall.one-big .cam:not(.big) { z-index: 7; box-shadow: 0 0 0 2px rgba(255, 255, 255, .85); }
+.hub-full .hub-exit { display: inline-flex; position: fixed; right: 22px; bottom: 22px; z-index: 1001; background: #fff; color: #12312b; }
+.hub-full #alert-banner { position: fixed; inset: 0 0 auto 0; z-index: 1002; }
+
+.hub-below { display: grid; grid-template-columns: minmax(0, 1fr) 290px; gap: 44px; margin-top: 44px; }
+.hub-below h2 { font-size: 20px; }
+.hub-seen { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); }
+
+.pair { display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 32px; align-items: start; }
+.qr { width: 260px; height: 260px; background: #fff; border: 1px solid var(--line); border-radius: 14px; }
+.pair-steps { margin: 0; padding-left: 22px; display: grid; gap: 10px; color: var(--ink-2); }
+.pair-steps b { color: var(--ink); }
+.pair-link { display: flex; gap: 6px 16px; align-items: baseline; flex-wrap: wrap; margin: 20px 0; font-size: 15px; }
+.pair-link span { overflow-wrap: anywhere; }
+@media (max-width: 1160px) { .hub-below { grid-template-columns: minmax(0, 1fr); gap: 32px; } }
+@media (max-width: 860px) {
+  body:not(.hub-full) .wall { --cols: 1 !important; }
+  body:not(.hub-full) .wall.one-big .cam.big { grid-area: auto; }
+  .wall[data-n="1"] { max-width: none; min-width: 0; }
+  .pair { grid-template-columns: minmax(0, 1fr); gap: 20px; } .qr { justify-self: center; }
+}

@@ -1,121 +1,120 @@
-/* Tab 9: History - one folder per live visit or uploaded video, with all its files and results. */
+/* History: every camera visit, video, photo and sound, newest first, each with its time and place. */
 "use strict";
 
+const KINDS = [["", "All"], ["camera", "Camera"], ["video", "Videos"], ["photo", "Photos"], ["sound", "Sounds"]];
+
+function historyTitle(v) {
+  if (v.common || v.species) return v.common || v.species;
+  if (["processing", "recording", "queued", "pending"].includes(v.status)) return "Being analysed";
+  if (["failed", "interrupted"].includes(v.status)) return "Could not be analysed";
+  return v.status === "uploaded" ? "Not analysed yet" : { UNFAMILIAR_BIOLOGICAL_PATTERN: "Unfamiliar animal", ENVIRONMENTAL_NOISE_OR_FALSE_DETECTION: NO_ANIMAL }[v.decision] || "Not sure";
+}
+function historyCard(v) {
+  const named = !!(v.common || v.species);   // an alarm can sound live although the full analysis is not sure afterwards
+  return picCard({ href: v.link, img: v.image, kind: v.kind, title: historyTitle(v), danger: v.danger && named, badge: v.danger && !named ? "Alarm sounded" : null,
+    lines: [fmt.when(v.at), [icon("pin", "sm"), [v.camera, Place.says(v.place, v.kind) || "No location"].filter(Boolean).join(", ")]] });
+}
+
 PAGES.history = {
-  title: "History",
-  async render(root, arg) {
-    if (arg) return historyDetail(root, decodeURIComponent(arg));
-    root.append(h("h1", {}, "History"),
-      h("p", { class: "lede" }, "Every live-camera visit and uploaded video is saved as a folder named after the species and arrival time " +
-        "(for example Indian-Peafowl_2026-12-19_18-42-10, or Unidentified_… when no species was named). Records are kept across restarts."));
-    const q = h("input", { type: "search", placeholder: "Search species, folder or file name…", "aria-label": "Search History" });
-    const sort = h("select", { "aria-label": "Sort" }, [["newest", "Newest first"], ["oldest", "Oldest first"], ["species", "Species A–Z"], ["confidence", "Highest confidence"], ["duration", "Longest"]].map(([v, l]) => h("option", { value: v }, l)));
-    const source = h("select", { "aria-label": "Source" }, [["", "Live and uploads"], ["live", "Live camera"], ["upload", "Uploads"]].map(([v, l]) => h("option", { value: v }, l)));
-    const danger = h("select", { "aria-label": "Danger" }, [["", "All species"], ["true", "Dangerous only"]].map(([v, l]) => h("option", { value: v }, l)));
-    const species = h("select", { "aria-label": "Species" }, h("option", { value: "" }, "Any species"));
-    const from = h("input", { type: "date", "aria-label": "From date" }), to = h("input", { type: "date", "aria-label": "To date" });
-    const list = h("div"), pager = h("div", { class: "row end" });
-    root.append(h("div", { class: "row filters" }, q, sort, source, danger, species, h("label", { class: "inline" }, "From", from), h("label", { class: "inline" }, "To", to)), list, pager);
-    API.get("/api/species-info").then(d => d.items.forEach(s => species.append(h("option", { value: s.taxon_id }, s.common_name !== "Not available" ? s.common_name : s.scientific_name)))).catch(() => {});
-    let page = 1, timer = null;
-    const load = () => section(list, async () => {
-      const p = new URLSearchParams({ sort: sort.value, page, size: 24 });
+  title: "History", async render(root, arg) {
+    if (arg && !arg.startsWith("?")) return historyDetail(root, decodeURIComponent(arg));
+    let kind = "", size = 24, timer = null, shown = "";
+    const q = h("input", { type: "search", placeholder: "Search by animal", "aria-label": "Search History" });
+    const from = h("input", { type: "date" }), to = h("input", { type: "date" }), danger = h("input", { type: "checkbox" });
+    const sort = h("select", {}, [["newest", "Newest first"], ["oldest", "Oldest first"], ["species", "Animal, A to Z"], ["confidence", "Most sure first"]].map(([v, l]) => h("option", { value: v }, l)));
+    const more = h("div", { class: "form-grid", hidden: true, id: "more-filters", style: { marginBottom: "30px" } }, h("label", {}, "From", from), h("label", {}, "To", to), h("label", {}, "Order", sort), h("label", { class: "inline", style: { alignSelf: "end", paddingBottom: "9px" } }, danger, "Dangerous animals only"));
+    const btn = h("button", { class: "btn ghost", type: "button", "aria-expanded": "false", "aria-controls": "more-filters", onclick: () => { more.hidden = !more.hidden; btn.setAttribute("aria-expanded", String(!more.hidden)); } }, "Filters");
+    const list = h("div");
+    Place.find();
+    root.append(h("h1", {}, "History"), h("p", { class: "lede" }, "Everything ECHOES saw and heard, with the time and place."),
+      h("div", { class: "filters" }, segment(KINDS, "", v => { kind = v; size = 24; load(); }, "Kind"), q, btn), more, list);
+    const fetchPage = () => {
+      const p = new URLSearchParams({ sort: sort.value, page: 1, size });
+      if (kind) p.set("kind", kind);
       if (q.value.trim()) p.set("q", q.value.trim());
-      if (source.value) p.set("source", source.value);
-      if (danger.value) p.set("danger", danger.value);
-      if (species.value) p.set("taxon_id", species.value);
+      if (danger.checked) p.set("danger", "true");
       if (from.value) p.set("date_from", new Date(from.value + "T00:00:00").toISOString());
       if (to.value) p.set("date_to", new Date(to.value + "T23:59:59").toISOString());
-      const d = await API.get(`/api/visits?${p}`);
-      pager.replaceChildren(
-        h("span", { class: "faint" }, `${d.total} folder(s)`),
-        h("button", { class: "btn small ghost", type: "button", disabled: page <= 1, onclick: () => { page--; load(); } }, "Previous"),
-        h("button", { class: "btn small ghost", type: "button", disabled: page * d.size >= d.total, onclick: () => { page++; load(); } }, "Next"));
-      if (!d.items.length) return empty(d.total === 0 && !q.value && !source.value && !danger.value && !species.value ? "No visits yet." : "No folders match these filters.",
-        "Turn on the <a href='#/live'>Live camera</a> or upload a video there.");
-      return h("div", { class: "folders" }, d.items.map(v => folderCard(v, load)));
-    }, "Loading History…");
-    q.addEventListener("input", () => { clearTimeout(timer); timer = setTimeout(() => { page = 1; load(); }, 300); });
-    [sort, source, danger, species, from, to].forEach(el => el.addEventListener("change", () => { page = 1; load(); }));
-    load();
-    const t = setInterval(() => { if (location.hash === "#/history") load(); }, 20000);
-    root._cleanup = () => clearInterval(t);
+      return API.get(`/api/history?${p}`);
+    };
+    const show = d => {
+      shown = JSON.stringify(d.items);
+      if (!d.items.length) return d.total === 0 && !kind && !q.value.trim() && !danger.checked && !from.value && !to.value ? empty("Nothing here yet.", "<a href='#/lab'>Identify an animal</a> or <a href='#/live'>open the live camera</a>.") : empty("Nothing matches. Try another search or clear the filters.");
+      return [d.no_place && !q.value.trim() ? noPlaceLine(d.no_place, load) : null, h("div", { class: "pics" }, d.items.map(historyCard)), d.total > d.items.length ? h("div", { class: "pager" }, `${d.items.length} of ${d.total}`, h("button", { class: "btn ghost", type: "button", onclick: async e => { e.target.disabled = true; size += 24; const y = scrollY; list.replaceChildren(...[show(await fetchPage())].flat().filter(Boolean)); scrollTo(0, y); } }, "Show more")) : null];
+    };
+    const load = () => section(list, async () => show(await fetchPage()));
+    q.addEventListener("input", () => { clearTimeout(timer); timer = setTimeout(() => { size = 24; load(); }, 300); });
+    [from, to, sort, danger].forEach(el => el.addEventListener("change", () => { size = 24; load(); }));
+    const t = setInterval(async () => { try { const d = await fetchPage(); if (JSON.stringify(d.items) !== shown && list.isConnected) list.replaceChildren(...[show(d)].flat().filter(Boolean)); } catch (e) { /* next time */ } }, 15000);
+    root._cleanup = () => { clearInterval(t); clearTimeout(timer); };
+    await load();
   },
 };
 
-function folderCard(v, onDeleted) {
-  const name = spName(v) || (v.decision === "UNFAMILIAR_BIOLOGICAL_PATTERN" ? "Unfamiliar pattern" : "Unidentified");
-  const del = h("button", { class: "btn small ghost danger", type: "button", title: `Delete ${v.folder}`, style: { marginLeft: "auto" },
-    onclick: e => { e.preventDefault(); e.stopPropagation(); confirmDelete(v, onDeleted); } }, "Delete");
-  return h("a", { class: "folder" + (v.danger ? " is-danger" : ""), href: `#/history/${encodeURIComponent(v.id)}` },
-    h("div", { class: "img" }, v.screenshot ? h("img", { src: v.screenshot, alt: "", loading: "lazy", onerror: e => { e.target.replaceWith(h("span", {}, "screenshot needs a researcher key")); } }) : h("span", {}, v.status === "uploaded" ? "not analysed" : "no screenshot")),
-    h("div", { class: "meta" },
-      h("div", { class: "fname mono", title: v.folder }, "📁 ", v.folder),
-      h("b", {}, name),
-      h("div", { class: "small muted" }, `🕒 ${v.source === "live" ? "Found" : "Uploaded"} ${fmt.dt(v.started_at)}`),
-      h("div", { class: "small muted" }, v.lat != null && v.lon != null ? `📍 ${v.lat.toFixed(4)}, ${v.lon.toFixed(4)}` : "📍 Location not set"),
-      h("div", { class: "row small" }, h("span", {}, v.duration_s != null ? fmtSec(v.duration_s) : "—"), h("span", {}, `conf. ${conf(v.confidence)}`)),
-      h("div", { class: "row" }, sourceBadge(v.source), dangerBadge(v.danger), v.status !== "completed" ? statusChip(v.status) : null,
-        v.needs_review ? h("span", { class: "chip warn" }, "needs review") : null, del)));
+/* records from before places were saved: only the user knows whether they were made here, so ask */
+function noPlaceLine(n, done) {
+  const add = async () => {
+    const p = Place.here || await Place.pick({ title: "Where were they made?" });
+    if (!p) return;
+    const say = Place.name(p), dlg = h("dialog", { "aria-label": "Add location" }, h("form", { method: "dialog", class: "stack" }, h("h2", {}, `Were they all made ${/^Near /.test(say) ? "near " + say.slice(5) : /^\d/.test(say) ? say : "in " + say}?`),
+      h("p", { class: "muted" }, `This adds the location to ${plural(n, "record")}. Uploads will say "${Place.says({ ...p, source: "saved" }, "photo")}". You can change any of them later.`),
+      h("div", { class: "row end" }, h("button", { class: "btn ghost", value: "cancel" }, "Cancel"), h("button", { class: "btn", value: "add" }, "Add location"))));
+    dlg.addEventListener("close", async () => {
+      dlg.remove();
+      if (dlg.returnValue !== "add") return;
+      try { const r = await API.json("/api/history/fill-places", { lat: p.lat, lon: p.lon, accuracy_m: p.accuracy_m }); toast(`Location added to ${plural(r.updated, "record")}`); done(); } catch (e) { toast(e.message, true); }
+    });
+    document.body.append(dlg); dlg.showModal();
+  };
+  return h("p", { class: "muted", style: { margin: "0 0 26px" } }, `${plural(n, "older record")} ${n === 1 ? "has" : "have"} no location. `, h("button", { class: "linkish", type: "button", onclick: add }, "Add this laptop's location"));
 }
 
 async function historyDetail(root, id) {
-  root.append(h("a", { href: "#/history", class: "small" }, "← History"));
-  const head = h("div"), stepsBox = h("div"), resBox = h("div"), files = h("div"), liveBox = h("div");
-  root.append(head, stepsBox, resBox, liveBox, files);
+  root.append(backLink("#/history", "History"));
+  const box = h("div"), url = `/api/visits/${enc(id)}`; root.append(box);
   let v;
-  try { v = await API.get(`/api/visits/${encodeURIComponent(id)}`); }
-  catch (e) { root.append(e.status === 404 ? empty("This History folder no longer exists.") : errorBox(e)); return; }
-  const retry = async steps => {
-    try { await API.json(`/api/visits/${id}/retry`, steps ? { steps } : {}); toast("Retrying…"); follow(); }
-    catch (e) { toast(e.status === 403 ? "Retrying needs a researcher key" : e.message, true); }
-  };
-  const draw = vv => {
-    v = vv;
-    const name = spName(v) || (v.decision === "UNFAMILIAR_BIOLOGICAL_PATTERN" ? "Unfamiliar pattern" : "Unidentified");
-    const dl = h("a", { class: "btn small ghost", href: v.file_token ? `/api/visits/${encodeURIComponent(v.id)}/download?t=${encodeURIComponent(v.file_token)}` : "#",
-      onclick: e => { if (!v.file_token) { e.preventDefault(); toast("Downloading needs a researcher key", true); } } }, "Download folder (.zip)");
-    const del = h("button", { class: "btn small ghost danger", type: "button", onclick: () => confirmDelete(v) }, "Delete…");
-    head.replaceChildren(h("div", { class: "row between" },
-      h("div", {}, h("h1", { class: "mono folder-title" }, "📁 ", v.folder), h("div", { class: "row" }, h("b", {}, name), sourceBadge(v.source), dangerBadge(v.danger), statusChip(v.status))),
-      h("div", { class: "row" }, ["failed", "interrupted"].includes(v.status) ? h("button", { class: "btn small", type: "button", onclick: () => retry() }, "Retry") : null,
-        v.status === "uploaded" ? h("button", { class: "btn small", type: "button", onclick: async () => { try { await API.post(`/api/visits/${id}/analyse`); follow(); } catch (e) { toast(e.message, true); } } }, "Analyse video") : null,
-        dl, del)),
-      v.error ? h("div", { class: "note warn" }, v.error) : "");
-    stepsBox.replaceChildren(card("Processing steps", renderSteps(v, ["processing"].includes(v.status) ? null : retry)));
-    resBox.replaceChildren(renderVisitResult(v));
-    const dets = (v.live || {}).detections || [];
-    liveBox.replaceChildren(dets.length ? card(`Live detections (${dets.length})`, table([
-      { label: "Time", render: d => fmt.dt(d.t) }, { label: "Result", render: d => d.decision === "KNOWN_SPECIES" ? (d.common || d.species) : CAT_LABEL[d.decision] || "—" },
-      { label: "Confidence", num: true, render: d => conf(d.confidence) }], dets.slice(-200).reverse())) : "");
-    files.replaceChildren(card(`Files in this folder (${(v.files || []).length})`, (v.files || []).length ? table([
-      { label: "File", render: f => v.file_token || f.path.startsWith("artefacts/") ? h("a", { href: visitFile(v, f.path, !f.path.startsWith("artefacts/")), target: "_blank", rel: "noopener" }, f.path) : f.path },
-      { label: "Size", num: true, render: f => fmtBytes(f.bytes) }], v.files) : empty("No files.")));
+  try { v = await API.get(url); } catch (e) { box.append(e.status === 404 ? empty("This visit was deleted.") : errorBox(e)); return; }
+  const act = async fn => { try { await fn(); await follow(); } catch (e) { toast(e.message, true); } };
+  const retry = steps => act(() => API.json(`${url}/retry`, steps ? { steps } : {}));
+  const draw = x => {
+    v = x;
+    if (["processing", "recording"].includes(v.status)) {
+      box.replaceChildren(h("h1", {}, spName(v) || "Being analysed"), h("div", { class: "working", style: { marginTop: "26px" } }, v.screenshot ? h("img", { src: v.file_token && !v.screenshot.includes("?") ? `${v.screenshot}?t=${enc(v.file_token)}` : v.screenshot, alt: "" })
+        : h("div", { class: "pic-card" }, h("span", { class: "pic" }, h("span", { class: "nopic" }, icon("video")))), h("div", { role: "status" }, renderSteps(v))));
+      return;
+    }
+    box.replaceChildren(renderVisitResult(v, { onRetry: retry, actions: [
+      v.status === "uploaded" ? h("button", { class: "btn", type: "button", onclick: () => act(() => API.post(`${url}/analyse`)) }, "Analyse") : ["failed", "interrupted"].includes(v.status) ? h("button", { class: "btn", type: "button", onclick: () => retry() }, "Try again") : null,
+      v.file_token ? h("a", { class: "btn ghost", href: `${url}/download?t=${enc(v.file_token)}` }, "Download") : null,
+      h("button", { class: "btn ghost", type: "button", onclick: () => confirmDelete({ url, title: visitTitle(v), what: "The video, its pictures and its result" }) }, "Delete")] }));
   };
   const follow = async () => {
     let last = "";
-    try {
-      await pollVisit(id, vv => { const k = JSON.stringify([vv.status, vv.steps, vv.folder]); if (k !== last) { last = k; draw(vv); } },
-        () => location.hash.startsWith(`#/history/${id}`) || location.hash.startsWith(`#/history/${encodeURIComponent(id)}`));
-    } catch (e) { if (e.status === 404) root.replaceChildren(empty("This History folder no longer exists.")); }
+    await pollVisit(id, x => { const k = JSON.stringify([x.status, x.steps]); if (k !== last) { last = k; draw(x); } }, () => box.isConnected);
   };
   draw(v);
-  if (["processing", "recording"].includes(v.status)) follow();
+  if (["processing", "recording"].includes(v.status)) follow().catch(e => box.append(errorBox(e)));
 }
 
-function confirmDelete(v, onDone) {
-  const dlg = h("dialog", { class: "confirm" }, h("form", { method: "dialog", class: "stack" },
-    h("h3", {}, "Delete this History folder?"),
-    h("p", {}, "This permanently deletes ", h("b", { class: "mono" }, v.folder), " and every file in it (video, screenshot, frames, audio, results). This cannot be undone."),
-    v.observation_id ? h("p", { class: "faint" }, `The analysed multimodal record ${v.observation_id} in tabs 1–7 is kept.`) : "",
-    h("div", { class: "row end" }, h("button", { class: "btn ghost", value: "cancel" }, "Cancel"), h("button", { class: "btn danger-btn", value: "delete" }, "Delete permanently"))));
-  document.body.append(dlg);
+PAGES.obs = {
+  title: "Result", menu: "history", async render(root, arg) {
+    const id = decodeURIComponent(arg || ""), box = h("div");
+    const d = await API.get(`/api/observations/${enc(id)}`).catch(e => { if (e.status === 404) return null; throw e; });
+    if (!d) { root.append(backLink("#/history", "History"), empty("This record was deleted.")); return; }
+    const up = d.observation.origin === "upload", title = obsAnswer(d).title;
+    root.append(up ? backLink("#/history", "History") : backLink("#/results", "All results"), box);
+    box.append(...renderObs(d, { actions: up ? [h("button", { class: "btn ghost", type: "button", onclick: () => confirmDelete({ url: `/api/observations/${enc(id)}`, title, what: "The file and its result" }) }, "Delete")] : null }));
+    if (["queued", "processing", "pending"].includes(d.observation.status)) { const t = setTimeout(route, 3000); root._cleanup = () => clearTimeout(t); }
+  },
+};
+
+function confirmDelete({ url, title, what }) {
+  const dlg = h("dialog", { "aria-label": "Delete" }, h("form", { method: "dialog", class: "stack" }, h("h2", {}, `Delete "${title}"?`), h("p", { class: "muted" }, `${what} are deleted for good, together with any alert.`),
+    h("div", { class: "row end" }, h("button", { class: "btn ghost", value: "cancel" }, "Keep it"), h("button", { class: "btn danger-btn", value: "delete" }, "Delete"))));
   dlg.addEventListener("close", async () => {
-    if (dlg.returnValue === "delete") {
-      try { await API.req(`/api/visits/${encodeURIComponent(v.id)}`, { method: "DELETE" }); toast("Folder deleted"); if (onDone) onDone(); else location.hash = "#/history"; }
-      catch (e) { toast(e.status === 403 || e.status === 401 ? "Deleting needs a researcher key" : e.message, true); }
-    }
     dlg.remove();
+    if (dlg.returnValue !== "delete") return;
+    try { await API.req(url, { method: "DELETE" }); toast("Deleted"); Alarm.poll(false); location.hash = "#/history"; } catch (e) { toast(e.message, true); }
   });
-  dlg.showModal();
+  document.body.append(dlg); dlg.showModal();
 }

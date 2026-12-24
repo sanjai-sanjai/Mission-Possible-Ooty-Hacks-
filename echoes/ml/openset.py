@@ -34,9 +34,12 @@ class NoveltyScorer:
         out = dict(msp=1 - p.max(1), entropy=-(p * np.log(p + 1e-12)).sum(1),
                    energy=-self.T * np.log(np.exp(logits / self.T - (logits / self.T).max(1, keepdims=True)).sum(1))
                    - logits.max(1), max_logit=-logits.max(1))
-        d = z[:, None, :] - self.mu[None].astype(np.float32)
-        maha = np.einsum("ncd,de,nce->nc", d, self.prec, d)
-        out["mahalanobis"] = maha.min(1)
+        # (z - mu)' P (z - mu) for every picture and class, multiplied out so that it needs matrix products only
+        zd, mu = z.astype(np.float64), self.mu.astype(np.float64)
+        P = (self.prec.astype(np.float64) + self.prec.astype(np.float64).T) / 2
+        Pm = P @ mu.T
+        maha = np.einsum("nd,nd->n", zd @ P, zd)[:, None] - 2 * zd @ Pm + np.einsum("cd,dc->c", mu, Pm)[None]
+        out["mahalanobis"] = maha.min(1).astype(np.float32)
         out["prototype"] = 1 - (z @ self.proto.T).max(1)
         sims = z @ self.train.T
         kk = min(self.k, sims.shape[1])

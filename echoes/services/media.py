@@ -13,6 +13,7 @@ import time
 from pathlib import Path
 
 from ..ml.decision import KNOWN, NOISE
+from . import colours
 from .counting import label_regions
 
 _lock = threading.Lock()
@@ -55,11 +56,67 @@ def _region(r: dict) -> dict:
                 common=(top[0].get("common") if top else None) if known else None,
                 candidates=[dict(taxon_id=t["taxon_id"], species=t["name"], common=t.get("common"),
                                  probability=_f(t["probability"])) for t in top[:3]],
-                reasons=list(r.get("reasons") or []))
+                reasons=list(r.get("reasons") or []), maybe=r.get("maybe"))
 
 
-def analyze_image(path, artefacts) -> dict:
-    """One photo or video frame -> boxes, per-region species decisions and the frame-level decision."""
+_on_screen: dict[int, str] = {}  # colours the live cameras are showing now: a species keeps its colour from frame to frame
+
+
+def finish_animals(animals: list[dict], n_boxes: int | None, held: dict | None = None) -> tuple[dict, dict]:
+    """Labels ("Tiger 1"), counts, and one colour per species for the animals of one picture. Returns (counts, colours);
+    each animal dict gets label, number, group and colour."""
+    counts = label_regions(animals, n_boxes)
+    if held is not None and len(held) > len(colours.PALETTE) - 4:
+        held.clear()
+    col = colours.assign([a["taxon_id"] for a in animals if a["group"] == "species"] +
+                         [a["maybe"]["taxon_id"] for a in animals if a["group"] == "maybe" and a["maybe"]["taxon_id"]], held)
+    for a in animals:
+        a["colour"] = colours.of(a, col)
+    counts["legend"] = colours.legend(counts, col)
+    return counts, col
+
+
+def draw_animals(display, animals: list[dict], outlines: list, counts: dict, out: Path) -> str:
+    """The picture people see: a coloured shape over every animal, its label, and the key with the counts. `display` is
+    the copy in which people are already blurred."""
+    from PIL import Image
+
+    from ..ml.paint import picture
+
+    items = [dict(a, score=o) for a, o in zip(animals, outlines)]
+    picture(Image.open(display), items, counts["legend"], counts["total"], Path(out))
+    return str(out)
+
+
+def animals_of(out: dict, held: dict | None = None) -> tuple[list, list, list, dict]:
+    """From one analysed picture (after image_decision): (regions, animals, outlines, counts). Every animal has its label
+    ("Tiger 1"), number, group and the colour of its species; the counts carry the key of the picture."""
+    regions = [_region(x) for x in out["region_results"]]
+    pairs = [(x, r.get("outline")) for x, r in zip(regions, out["region_results"]) if x["kind"] == "animal_detection"]
+    animals = [x for x, _ in pairs]
+    n_boxes = int(out.get("animal_count", len(out["animals"])))  # everything found, before the crop cap
+    counts, _ = finish_animals(animals, n_boxes, held)
+    return regions, animals, [o for _, o in pairs], counts
+
+
+def outline_picture(out: dict) -> bool:
+    """Replace the plain boxes picture of one analysed photo by the outlined one. False: the plain one stays."""
+    _, animals, outlines, counts = animals_of(out)
+    if not animals or not out.get("display") or all(o is None for o in outlines):
+        return False
+    try:
+        draw_animals(out["display"], animals, outlines, counts, Path(out["boxes"]))
+        return True
+    except Exception as e:
+        from ..utils.logs import log
+
+        log(f"outline picture failed, plain boxes kept: {e!r}")
+        return False
+
+
+def analyze_image(path, artefacts, live: bool = False) -> dict:
+    """One photo or video frame -> boxes, per-region species decisions and the frame-level decision. `live`: the browser
+    draws over the running camera picture, so the outlines are returned as shapes and no picture is made."""
     if not ready()["image"]["available"]:
         return dict(status="not_available", message="Not available: the image model is not trained yet",
                     missing=ready()["image"]["missing"])
@@ -73,26 +130,20 @@ def analyze_image(path, artefacts) -> dict:
         best = o.image_decision(out, 0)
     except Exception as e:
         return dict(status="failed", error=f"decision failed: {e!r}")
-    regions = [_region(x) for x in out["region_results"]]
     b = _region(best)
-    animals = [x for x in regions if x["kind"] == "animal_detection"]
-    n_boxes = int(out.get("animal_count", len(out["animals"])))  # detector boxes, before the crop cap
-    counts = label_regions(animals, n_boxes)  # "Tiger 1", "Tiger 2" ... and per-species counts; decisions unchanged
-    boxes = out.get("boxes")
-    if animals and out.get("display"):
-        try:  # redraw the boxes picture with the labels (the agent drew it before the decisions existed)
-            from PIL import Image
+    regions, animals, outlines, counts = animals_of(out, _on_screen if live else None)
+    if live:
+        from ..ml.paint import polygons
 
-            from ..ml.render import draw_boxes
-
-            boxes = draw_boxes(Image.open(out["display"]), animals, Path(out["boxes"]))
-        except Exception:  # the unlabelled picture from the agent stays
-            pass
+        for a, o in zip(animals, outlines):
+            a["shape"] = polygons(o) if o is not None else None
+    else:
+        outline_picture(out)
     return dict(status="completed", decision=b["category"], taxon_id=b["taxon_id"], species=b["species"],
                 common=b["common"], confidence=b["confidence"], best=b, regions=regions,
-                animals=animals, animal_count=n_boxes, counts=counts,
+                animals=animals, animal_count=counts["total"], counts=counts,
                 quality=dict(sharpness=_f(out["quality"]["blur_laplacian_var"]), brightness=_f(out["quality"]["brightness"])),
-                people_blurred=out["privacy"]["people_blurred"], display=out.get("display"), boxes=boxes,
+                people_blurred=out["privacy"]["people_blurred"], display=out.get("display"), boxes=out.get("boxes"),
                 model=dict(vision=out.get("version"), detector=out.get("detector_version")),
                 latency_ms=round((time.time() - t0) * 1000))
 
@@ -170,10 +221,15 @@ def combine(obs_id: str) -> dict:
                 observation_id=obs_id, method="existing fusion (FusionAgent.fuse + final_decision) via the orchestrator")
 
 
-def analyze_media(kind: str, path=None, artefacts=None, observation_id: str | None = None) -> dict:
-    """analyzeMedia(kind, ...): kind = frame | image | audio | combine."""
+def analyze_media(kind: str, path=None, artefacts=None, observation_id: str | None = None, camera: str | None = None) -> dict:
+    """analyzeMedia(kind, ...): kind = frame | image | audio | combine. `camera`: which live camera a frame comes from."""
+    if kind == "frame" and ready()["image"]["available"]:
+        from . import live_animals, video_animals
+
+        if video_animals.available():  # else one picture at a time, as for a photo
+            return live_animals.look(path, artefacts, camera)
     if kind in ("frame", "image"):
-        return analyze_image(path, artefacts)
+        return analyze_image(path, artefacts, live=kind == "frame")
     if kind == "audio":
         return analyze_audio(path, artefacts)
     if kind == "combine":

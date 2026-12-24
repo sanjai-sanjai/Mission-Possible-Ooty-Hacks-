@@ -22,22 +22,26 @@ from __future__ import annotations
 import json
 import re
 import shutil
+import time
 import uuid
 import zipfile
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
+from sqlalchemy import delete as sql_delete
 from sqlalchemy import or_, select
 
 from .. import db
 from ..config import STORE, UPLOADS
 from ..ml.decision import KNOWN, NOISE, UNFAMILIAR
 from ..utils.logs import log
-from . import extract, media, settings
+from . import clip, extract, media, settings, video_animals
+from . import place as places
 from .behaviour import NOT_CONNECTED, analyze_behaviour
 
 HISTORY = STORE / "history"
 STEPS = ["uploading", "extracting", "images", "audio", "video", "combining", "saved"]
+MOST_FRAMES = 80  # frames of one video that are searched for animals when every animal is followed and outlined
 ANALYSIS_STEPS = ["extracting", "images", "audio", "video", "combining", "saved"]
 
 
@@ -96,11 +100,21 @@ def as_dict(v: db.Visit, detail: bool = False) -> dict:
                last_seen=v.last_seen.isoformat() if v.last_seen else None, duration_s=v.duration_s, has_audio=v.has_audio,
                original_name=v.original_name, observation_id=v.observation_id, error=v.error,
                screenshot=f"/api/visits/{v.id}/file/screenshot.jpg" if shot else None,
+               camera=r.get("camera"), place=r.get("place"), sensitive=_sensitive(v.taxon_id),  # the API shows it through places.view()
                needs_review=bool((r.get("overall") or {}).get("needs_review")),
                behaviour_status=(r.get("behaviour") or {}).get("status", "not_connected"))
     if detail:
         out.update(steps=v.steps or {}, result=r, live=v.live or {}, files=_files(v))
     return out
+
+
+def _sensitive(taxon_id) -> bool:
+    """A threatened species: its place is generalised for callers without exact access."""
+    if taxon_id is None:
+        return False
+    from ..ml.datasets import taxonomy as tx
+
+    return bool(tx.is_sensitive(int(taxon_id)))
 
 
 def _files(v: db.Visit) -> list[dict]:
@@ -122,15 +136,18 @@ def _write_result_json(v_id: str):
         v = s.get(db.Visit, v_id)
         d = vdir(v)
         if d.exists():
-            doc = dict(as_dict(v, detail=False), steps=v.steps, result=v.result, live=v.live,
+            doc = dict(as_dict(v, detail=False), steps=v.steps, live=v.live,
+                       result={k: x for k, x in (v.result or {}).items() if k != "place"},
                        note="Predictions come from the ECHOES models; fields a model did not return are absent or 'Not available'.")
+            doc["place"] = places.view(doc["place"], doc["sensitive"], exact=not doc["sensitive"])  # the folder may be shared
             (d / "result.json").write_text(json.dumps(doc, indent=1, default=str), encoding="utf8")
 
 
 # ------------------------------------------------------------------------------------------------------- creation
 def create_live_visit(started_at: str | None, taxon_id, species, common, confidence, decision, screenshot: bytes | None,
-                      user: str | None = None) -> dict:
-    """A live visit starts at the first detection: folder + arrival screenshot. The video arrives at finish."""
+                      user: str | None = None, place: dict | None = None, camera: str | None = None) -> dict:
+    """A live visit starts at the first detection: folder + arrival screenshot + where the camera is. The video arrives
+    at finish."""
     when = _utc(started_at)
     vid = uuid.uuid4().hex[:16]
     label = (common or species) if decision == KNOWN else None
@@ -147,7 +164,7 @@ def create_live_visit(started_at: str | None, taxon_id, species, common, confide
                        species=species if known else None, common=common if known else None,
                        confidence=float(confidence) if confidence is not None else None, decision=decision,
                        danger=bool(known and settings.is_dangerous(taxon_id)), started_at=when, last_seen=when,
-                       steps=_steps(), result=dict(created_by=user),
+                       steps=_steps(), result=dict(created_by=user, place=place, **(dict(camera=camera) if camera else {})),
                        live=dict(detections=[dict(t=when.isoformat(), taxon_id=taxon_id if known else None, species=species,
                                                    common=common, confidence=confidence, decision=decision)])))
     with db.session() as s:
@@ -195,8 +212,9 @@ def finish_live_visit(vid: str, video_tmp: Path, ext: str, last_seen: str | None
     return start_processing(vid)
 
 
-def create_upload(tmp: Path, original_name: str, user: str | None = None) -> dict:
-    """Validate (by decoding, not by extension) and store an uploaded video. Analysis starts with start_processing."""
+def create_upload(tmp: Path, original_name: str, user: str | None = None, place: dict | None = None) -> dict:
+    """Validate (by decoding, not by extension) and store an uploaded video. Analysis starts with start_processing.
+    place is where it was uploaded, or where it was filmed when the user set it by hand (source "manual")."""
     ext = Path(original_name or "").suffix.lower()
     if ext not in extract.VIDEO_EXT:
         raise ValueError("unsupported file type: upload an MP4, MOV, WebM or AVI video")
@@ -210,7 +228,7 @@ def create_upload(tmp: Path, original_name: str, user: str | None = None) -> dic
     with db.session() as s:
         s.add(db.Visit(id=vid, source="upload", folder=folder, status="uploaded", started_at=when,
                        duration_s=pr["duration_s"], has_audio=pr["has_audio"], original_name=(original_name or "")[:200],
-                       steps=_steps(done=("uploading",)), result=dict(video_file=f"video{ext}", probe=pr, created_by=user)))
+                       steps=_steps(done=("uploading",)), result=dict(video_file=f"video{ext}", probe=pr, created_by=user, place=place)))
     with db.session() as s:
         return dict(as_dict(s.get(db.Visit, vid)), probe=pr)
 
@@ -324,10 +342,11 @@ def _video_summary(timeline: list[dict], min_support: int) -> dict:
     window = 2.5 * (gaps[len(gaps) // 2] if gaps else 1.0)
     has = [_n_animals(e) > 0 for e in done]
     for i, e in enumerate(done):
-        near = len(done) < 2 or any(has[j] and abs(times[j] - times[i]) <= window for j in (i - 1, i + 1) if 0 <= j < len(done))
+        followed = any(a.get("track") is not None for a in e.get("animals") or [])  # video_animals has already dropped flickers
+        near = followed or len(done) < 2 or any(has[j] and abs(times[j] - times[i]) <= window for j in (i - 1, i + 1) if 0 <= j < len(done))
         e["animal_confirmed"] = (has[i] and near) if has[i] else None
     sp, classes, isolated = {}, {}, []
-    most, most_at, most_counts, with_animals = 0, None, None, 0
+    most, most_at, most_counts, with_animals, unnamed, maybe = 0, None, None, 0, 0, {}
     for e in done:
         an = e.get("animals") or []
         n = _n_animals(e)
@@ -338,6 +357,11 @@ def _video_summary(timeline: list[dict], min_support: int) -> dict:
         if n > most:
             most, most_at, most_counts = n, e["time_s"], e.get("counts")
         with_animals += n > 0
+        if n:
+            c = e.get("counts") or {}
+            unnamed = max(unnamed, sum(c.get(k) or 0 for k in ("unfamiliar", "unsure", "too_small")))
+            for m in c.get("maybe") or []:  # tiny animals: "Maybe <species>", never counted as that species
+                maybe[m["taxon_id"]] = max(maybe.get(m["taxon_id"], m), m, key=lambda x: x["count"])
         for a in an:
             if a.get("detector_label"):
                 classes[a["detector_label"]] = classes.get(a["detector_label"], 0) + 1
@@ -364,7 +388,7 @@ def _video_summary(timeline: list[dict], min_support: int) -> dict:
     if done:
         reasons.append(f"animals detected in {with_animals} frame(s); at most {most} in a single frame"
                        + (f" (at {most_at:.0f} s)" if most_at is not None else ""))
-    if classes:
+    if set(classes) - {"animal"}:
         reasons.append("animal detector classes (generic COCO categories, not species): "
                        + ", ".join(f"{k} x{v}" for k, v in sorted(classes.items(), key=lambda kv: -kv[1])))
     if isolated:
@@ -380,7 +404,7 @@ def _video_summary(timeline: list[dict], min_support: int) -> dict:
     else:
         status, message = "no_animal", NO_ANIMAL
     return dict(status=status, message=message, reasons=reasons, frames_analysed=len(done), frames_with_animals=with_animals,
-                max_animals_visible=most, max_animals_at_s=most_at, detector_classes=classes, min_support_frames=need,
+                max_animals_visible=most, max_animals_at_s=most_at, max_unnamed=unnamed, maybe=list(maybe.values()), detector_classes=classes, min_support_frames=need,
                 busiest_frame=None if most_counts is None else dict(time_s=most_at, counts=most_counts),
                 isolated_boxes=isolated, species=reported, review=review,
                 count_method="largest number of animal boxes in a single frame (detector threshold fitted on validation "
@@ -405,7 +429,10 @@ def process_visit(job_id, visit_id, only=None):
         R.step("extracting", "processing", progress=0.05)
         try:
             pr = extract.probe(video)
-            frames = extract.sample_frames(video, pr["duration_s"], S["video_sample_every_s"], S["video_timeline_max_frames"])
+            every, most = float(S["video_sample_every_s"]), int(S["video_timeline_max_frames"])
+            if video_animals.available():  # animals are followed from frame to frame: short videos need closer frames
+                every, most = min(every, max(0.5, (pr["duration_s"] or 0) / 24)), min(most, MOST_FRAMES)
+            frames = extract.sample_frames(video, pr["duration_s"], every, most)
             kept, info = extract.select_clear(frames, S["video_max_images"], S["min_sharpness"], S["min_brightness"],
                                               S["dedupe_hamming"])
             for old in ("frames", "timeline"):
@@ -446,6 +473,33 @@ def process_visit(job_id, visit_id, only=None):
                     R.step(k, "skipped", "skipped because extraction failed")
             R.only -= {"images", "audio", "video"}
     ex = (res.get("extraction") or {})
+    together = {}  # file -> result: every clear frame analysed together, each animal followed through the video
+
+    def whole_video(step: str, lo: float, hi: float) -> dict:
+        """Find, follow, name and count the animals of the whole video, then make its outlined copy."""
+        clear = [e for e in ex.get("timeline") or [] if e.get("clear") and e.get("file")]
+        frames = [dict(time_s=e["time_s"], path=d / e["file"], art=art / f"timeline_{i:03d}") for i, e in enumerate(clear)]
+        said = [0.0]
+
+        def tell(done, total, what):
+            if time.time() - said[0] > 1.0:
+                said[0] = time.time()
+                R.step(step, "processing", what, progress=lo + (hi - lo) * 0.75 * done / max(1, total))
+        out = video_animals.analyse(frames, tell)
+        for e, r in zip(clear, out["results"]):
+            together[e["file"]] = _frame_entry(d, e["time_s"], d / e["file"], r)
+        outlined = None
+        if any(k["animals"] for k in out["keys"]):
+            try:
+                def paint(share):
+                    if time.time() - said[0] > 1.0:
+                        said[0] = time.time()
+                        R.step(step, "processing", "colouring the animals in the video", progress=lo + (hi - lo) * (0.75 + 0.25 * share))
+                clip.render(video, d / "outlined.mp4", out["keys"], (ex.get("probe") or {}).get("duration_s"), paint)
+                outlined = "outlined.mp4"
+            except Exception as err:  # the results do not depend on it
+                log(f"visit {visit_id}: the outlined video could not be made: {err!r}")
+        return R.result(outlined_video=outlined, colours={str(k): v for k, v in out["colours"].items()})
 
     # ---- 2. images --------------------------------------------------------------------------------------------------
     if R.need("images"):
@@ -457,7 +511,16 @@ def process_visit(job_id, visit_id, only=None):
         else:
             R.step("images", "processing", f"0/{len(imgs)} frames", progress=0.25)
             entries = []
+            if video_animals.available():
+                try:
+                    res = whole_video("images", 0.22, 0.4)
+                except Exception as e:  # fall back to one frame at a time
+                    log(f"visit {visit_id}: whole-video analysis failed, frames are analysed one by one: {e!r}")
+                    together.clear()
             for i, im in enumerate(imgs):
+                if im["file"] in together:
+                    entries.append(dict(together[im["file"]]))
+                    continue
                 r = media.analyze_media("image", d / im["file"], art / f"frame_{i + 1:02d}")
                 entries.append(_frame_entry(d, im["time_s"], d / im["file"], r))
                 R.step("images", "processing", f"{i + 1}/{len(imgs)} frames", progress=0.25 + 0.15 * (i + 1) / len(imgs))
@@ -507,6 +570,13 @@ def process_visit(job_id, visit_id, only=None):
         else:
             done = {f["file"]: f for f in ((res.get("images") or {}).get("frames") or []) if f.get("status") == "completed"}
             R.step("video", "processing", f"0/{len(clear)} frames", progress=0.52)
+            if not together and video_animals.available():  # this step was run again on its own
+                try:
+                    res = whole_video("video", 0.52, 0.68)
+                except Exception as e:
+                    log(f"visit {visit_id}: whole-video analysis failed, frames are analysed one by one: {e!r}")
+                    together.clear()
+            done |= together
             timeline = []
             for i, e in enumerate(tl):
                 if not (e.get("clear") and e.get("file")):
@@ -532,6 +602,12 @@ def process_visit(job_id, visit_id, only=None):
             res = R.result(video=dict(status="completed", timeline=timeline, detections=segs, summary=summ,
                                       species=summ["species"], review=summ["review"],
                                       method="no video model exists: frames across the whole video are analysed as photos"))
+            if source == "live" and segs:  # the recording often shows the animal for longer than the few live frames did
+                seen = max(g["end_s"] for g in segs)
+                with db.session() as s:
+                    vv = s.get(db.Visit, visit_id)
+                    if seen > (vv.duration_s or 0):
+                        vv.duration_s, vv.last_seen = seen, vv.started_at + timedelta(seconds=seen)
             R.step("video", "completed", summ["message"], progress=0.7)
 
     # ---- 5. combining -----------------------------------------------------------------------------------------------
@@ -697,7 +773,12 @@ def _combine(visit_id: str, res: dict, S: dict) -> dict:
         q = od / "audio.wav"
         shutil.copyfile(wav, q)
         copies.append(("audio", q))
-    lat, lon = S.get("camera_lat"), S.get("camera_lon")
+    # The habitat check may use the place only when the animal was really there: at the live camera, or where the user
+    # says it was filmed. A video uploaded from this desk says nothing about where the animal was.
+    place = res.get("place") or {}
+    if source != "live" and place.get("source") != "manual":
+        place = {}
+    lat, lon = place.get("lat"), place.get("lon")
     loc = _local(started)
     with db.session() as s:
         o = s.get(db.Observation, oid)
@@ -713,7 +794,7 @@ def _combine(visit_id: str, res: dict, S: dict) -> dict:
         o.observed_at, o.month, o.hour = started, loc.month, loc.hour + loc.minute / 60
         o.has_image, o.has_audio = any(k == "image" for k, _ in copies), any(k == "audio" for k, _ in copies)
         o.status = "queued"
-        o.summary = dict(visit_id=visit_id, submitted_by="history", source=o.origin)
+        o.summary = dict(visit_id=visit_id, submitted_by="history", source=o.origin, place=res.get("place"))
         s.flush()
         for k, q in copies:
             s.add(db.MediaFile(observation_id=oid, kind=k, path=str(q), original_name=q.name, bytes=q.stat().st_size))
@@ -854,12 +935,133 @@ def listing(q=None, taxon_id=None, source=None, danger=None, date_from=None, dat
         rows = s.scalars(st.order_by(order)).all()
         total = len(rows)
         items = [as_dict(v) for v in rows[(page - 1) * size: page * size]]
-        oids = [i["observation_id"] for i in items if i["observation_id"]]  # location saved with the visit's record
-        locs = {o: (la, lo) for o, la, lo in s.execute(select(db.Observation.id, db.Observation.lat, db.Observation.lon)
-                                                       .where(db.Observation.id.in_(oids))).all()} if oids else {}
-        for i in items:
-            i["lat"], i["lon"] = locs.get(i["observation_id"], (None, None))
     return dict(items=items, total=total, page=page, size=size)
+
+
+KINDS = ("camera", "video", "photo", "sound")
+OWN_ORIGINS = ("upload", "live camera visit", "uploaded video")
+
+
+def record_place(o: db.Observation) -> dict | None:
+    """The place kept with an analysed record: where it was recorded or uploaded, else the record's own coordinates."""
+    p = (o.summary or {}).get("place")
+    if p or o.lat is None:
+        return p
+    return dict(lat=o.lat, lon=o.lon, source="manual" if o.origin == "upload" else "record")
+
+
+def history(q=None, kind=None, danger=None, date_from=None, date_to=None, sort="newest", page=1, size=24) -> dict:
+    """Everything analysed on this computer in one list: camera visits, videos, and uploaded photos and sounds. The
+    dataset samples that fill the other tabs are not part of it. `no_place` counts the ones without a location."""
+    dangerous = set(settings.get()["dangerous_taxa"])
+    with db.session() as s:
+        rows = []
+        if kind in (None, "", "camera", "video"):
+            for v in s.scalars(select(db.Visit).where(db.Visit.status != "uploaded")).all():
+                rows.append(dict(kind="camera" if v.source == "live" else "video", at=v.started_at, row=v, common=v.common,
+                                 species=v.species, danger=bool(v.danger), confidence=v.confidence,
+                                 place=(v.result or {}).get("place"),
+                                 words=[v.folder, v.original_name, (v.result or {}).get("camera")]))
+        if kind in (None, "", "photo", "sound"):
+            names = {t: (sc, co) for t, sc, co in s.execute(select(db.Species.taxon_id, db.Species.scientific_name,
+                                                                   db.Species.common_name)).all()}
+            files = {}
+            obs = s.scalars(select(db.Observation).where(db.Observation.origin == "upload",
+                                                         or_(db.Observation.has_image, db.Observation.has_audio))).all()
+            for m in s.scalars(select(db.MediaFile).where(db.MediaFile.observation_id.in_([o.id for o in obs]))).all():
+                files.setdefault(m.observation_id, []).append(m)
+            for o in obs:
+                sc, co = names.get(o.decision_taxon_id, (None, None))
+                rows.append(dict(kind="photo" if o.has_image else "sound", at=o.created, row=o, common=co, species=sc,
+                                 danger=o.decision_taxon_id in dangerous, confidence=o.decision_confidence,
+                                 place=record_place(o), files=files.get(o.id, []),
+                                 words=[m.original_name for m in files.get(o.id, [])]))
+        no_place = sum(r["place"] is None for r in rows)
+        if kind:
+            rows = [r for r in rows if r["kind"] == kind]
+        if danger is not None:
+            rows = [r for r in rows if r["danger"] == bool(danger)]
+        if date_from:
+            rows = [r for r in rows if r["at"] >= _utc(date_from)]
+        if date_to:
+            rows = [r for r in rows if r["at"] <= _utc(date_to)]
+        if q and q.strip():
+            ql = q.strip().lower()
+            text = lambda r: " ".join(str(x) for x in (r["common"], r["species"], *r["words"], places.name(
+                (r["place"] or {}).get("lat"), (r["place"] or {}).get("lon"))) if x).lower()
+            rows = [r for r in rows if ql in text(r)]
+        key = {"oldest": lambda r: r["at"], "species": lambda r: (r["common"] or r["species"] or "\uffff").lower(),
+               "confidence": lambda r: -(r["confidence"] or 0)}.get(sort)
+        rows.sort(key=lambda r: r["at"], reverse=sort != "oldest")
+        if key and sort != "oldest":
+            rows.sort(key=key)
+        total, items = len(rows), []
+        for r in rows[(page - 1) * size: page * size]:
+            x = r["row"]
+            it = dict(kind=r["kind"], id=x.id, at=r["at"].isoformat(), common=r["common"], species=r["species"],
+                      danger=r["danger"], confidence=r["confidence"], place=r["place"])
+            if r["kind"] in ("camera", "video"):
+                d = as_dict(x)
+                it.update(link=f"#/history/{x.id}", image=d["screenshot"], status=x.status, decision=x.decision,
+                          taxon_id=x.taxon_id, needs_review=d["needs_review"], sensitive=d["sensitive"],
+                          duration_s=x.duration_s, camera=d["camera"])
+            else:
+                pic = next((m for m in r["files"] if m.kind == "image" and (m.derived or {}).get("display")), None)
+                it.update(link=f"#/obs/{x.id}", image=f"/api/media/{pic.id}/display" if pic else None,
+                          status={"done": "completed", "queued": "processing"}.get(x.status, x.status), decision=x.decision,
+                          taxon_id=x.decision_taxon_id, needs_review=False, sensitive=bool(x.sensitive), duration_s=None)
+            items.append(it)
+    return dict(items=items, total=total, page=page, size=size, no_place=no_place)
+
+
+def fill_places(place: dict) -> int:
+    """The user confirms that everything saved without a location was made here. A camera visit was recorded at this
+    place. An upload was only uploaded here, so it says so and never counts as where the animal was. Returns how many."""
+    uploaded, done = dict(place, source="saved"), []
+    with db.session() as s:
+        for v in s.scalars(select(db.Visit).where(db.Visit.status != "uploaded")).all():  # the same records as history()
+            if (v.result or {}).get("place"):
+                continue
+            done.append(v.id)
+            if v.source != "live":
+                v.result = dict(v.result or {}, place=uploaded)
+        live = {v.id for v in s.scalars(select(db.Visit).where(db.Visit.source == "live")).all()}
+        for o in s.scalars(select(db.Observation).where(db.Observation.origin == "upload",
+                                                        or_(db.Observation.has_image, db.Observation.has_audio))).all():
+            if record_place(o) is None:
+                o.summary = dict(o.summary or {}, place=uploaded)
+                done.append(o.id)
+    for i in done:
+        if i in live:
+            set_place(i, place)
+        elif not i.startswith("obs-"):
+            _write_result_json(i)
+    return len(done)
+
+
+def set_record_place(oid: str, place: dict):
+    """The user says where a record was made. The answer itself is not changed: it was given without this place."""
+    with db.session() as s:
+        o = s.get(db.Observation, oid)
+        if o is None:
+            raise KeyError(oid)
+        o.lat, o.lon = place["lat"], place["lon"]
+        o.lat_public, o.lon_public = db.public_coords(o.lat, o.lon, bool(o.sensitive))
+        o.summary = dict(o.summary or {}, place=place)
+
+
+def set_place(vid: str, place: dict) -> dict:
+    """The user says where a visit or video was recorded: keep it with the visit and with its analysed record."""
+    with db.session() as s:
+        v = s.get(db.Visit, vid)
+        if v is None:
+            raise KeyError(vid)
+        v.result = dict(v.result or {}, place=place)
+        oid = v.observation_id if v.observation_id and s.get(db.Observation, v.observation_id) else None
+    if oid:
+        set_record_place(oid, place)
+    _write_result_json(vid)
+    return as_dict_by_id(vid)
 
 
 def as_dict_by_id(vid: str, detail: bool = False) -> dict:
@@ -912,9 +1114,26 @@ def delete(vid: str):
             raise KeyError(vid)
         if v.status == "processing":
             raise ValueError("this visit is being analysed; wait for it to finish")
-        d = vdir(v)
+        d, oid = vdir(v), v.observation_id
         s.delete(v)
+        s.execute(sql_delete(db.Alert).where(db.Alert.visit_id == vid))
     shutil.rmtree(d, ignore_errors=True)
+    if oid:
+        delete_record(oid)
+
+
+def delete_record(oid: str):
+    """Remove an analysed record made here (never a dataset sample): its rows, its copied files and its pictures."""
+    with db.session() as s:
+        o = s.get(db.Observation, oid)
+        if o is None:
+            return
+        if o.origin not in OWN_ORIGINS:
+            raise ValueError("this record belongs to the reference data and cannot be deleted")
+        s.delete(o)
+    db.VectorIndex._cache.clear()
+    for base in (UPLOADS, STORE / "artefacts"):
+        shutil.rmtree(base / oid, ignore_errors=True)
 
 
 def recover() -> dict:

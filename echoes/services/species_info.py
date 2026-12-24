@@ -18,7 +18,7 @@ from collections import Counter
 from datetime import datetime
 from pathlib import Path
 
-from ..config import RAW, REPO
+from ..config import CONFIGS, RAW, REPO
 from ..utils.logs import log
 
 INFO = REPO / "data" / "species_info.json"
@@ -183,6 +183,16 @@ def _wikipedia(recs: list[dict]):
 _cache: dict = {}
 
 
+def _from_elsewhere() -> set[int]:
+    """Species the models can name that do not live in India: the approved list marks them "place": "global"."""
+    from ..config import added_species
+
+    try:
+        return {int(s["taxon_id"]) for s in added_species() if s.get("place") == "global"}
+    except (OSError, ValueError):
+        return set()
+
+
 def load() -> dict:
     """species_info.json with the overrides merged (cached until either file changes)."""
     if not INFO.exists():
@@ -210,6 +220,10 @@ def load() -> dict:
                 r[k] = o[k]
         r["sources"] = r["sources"] + srcs
         r["edited"] = True
+    away = _from_elsewhere()
+    for r in doc["species"]:
+        r["away"] = r["taxon_id"] in away
+    doc["species"].sort(key=lambda r: r["away"])  # the animals of this region first, the rest in the order of the file
     _cache.update(key=key, doc=doc)
     return doc
 

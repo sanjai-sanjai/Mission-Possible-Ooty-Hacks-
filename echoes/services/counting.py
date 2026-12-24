@@ -5,6 +5,8 @@ only groups those per-box results; it never changes a decision, a threshold or a
 
 * a box decided KNOWN_SPECIES joins the group of that species ("Tiger 1", "Tiger 2", ...);
 * a box decided UNFAMILIAR_BIOLOGICAL_PATTERN joins "Unfamiliar animal";
+* a box without a firm name that is marked "maybe" (a tiny bird, see video_animals.tiny_maybe and name_small_birds) joins
+  "Maybe <species>" or "Small bird": it is counted under that label and never as the species itself;
 * any other box (ambiguous, noise) joins "Animal (not sure)" and is never given a species name;
 * boxes the detector counted but the species model never saw (more than MAX_CROPS animals, or a box under 32 px that
   cannot be cut out) are counted as "too small to name" without a label.
@@ -28,10 +30,16 @@ def _centre(b) -> tuple[float, float]:
     return (x + w / 2, y + h / 2)
 
 
+def maybe_name(m: dict) -> str:
+    return m.get("label") or f"Maybe {m['name']}"
+
+
 def group_of(a: dict) -> tuple[str, object, str]:
     """(kind, key, display name) of one per-box result: kind is species / unfamiliar / unsure."""
     if a.get("category") == KNOWN and a.get("taxon_id") is not None:
         return "species", a["taxon_id"], a.get("common") or a.get("species") or f"taxon {a['taxon_id']}"
+    if a.get("maybe"):
+        return "maybe", a["maybe"]["taxon_id"], maybe_name(a["maybe"])
     if a.get("category") == UNFAMILIAR:
         return "unfamiliar", UNFAMILIAR, UNFAMILIAR_NAME
     return "unsure", "unsure", UNSURE
@@ -60,14 +68,17 @@ def count_animals(animals: list[dict], animal_count: int | None = None) -> dict:
     for e in species.values():
         e["labels"].sort(key=lambda t: int(t.rsplit(" ", 1)[1]))
     sp = sorted(species.values(), key=lambda e: (-e["count"], e["name"]))
+    maybe = [dict(taxon_id=key, name=maybe_name(next(a["maybe"] for a in animals if (a.get("maybe") or {}).get("taxon_id") == key)), count=n)
+             for (kind, key), n in seen.items() if kind == "maybe"]
     unf = sum(1 for s in inst if s["group"] == "unfamiliar")
     uns = sum(1 for s in inst if s["group"] == "unsure")
     total = max(len(animals), int(animal_count)) if animal_count is not None else len(animals)
     small = total - len(animals)
     parts = [f"{e['name']}: {e['count']}" for e in sp]
+    parts += [f"{e['name'].replace('Maybe', 'maybe')}: {e['count']}" for e in maybe]
     parts += [f"unfamiliar: {unf}"] * bool(unf) + [f"not sure: {uns}"] * bool(uns) + [f"{TOO_SMALL}: {small}"] * bool(small)
     text = (", ".join(parts) + f". Total {total} animal{'s' if total != 1 else ''}") if total else "No animals counted"
-    return dict(instances=inst, species=sp, unfamiliar=unf, unsure=uns, too_small=small, total=total, text=text)
+    return dict(instances=inst, species=sp, maybe=maybe, unfamiliar=unf, unsure=uns, too_small=small, total=total, text=text)
 
 
 def label_regions(animals: list[dict], animal_count: int | None = None) -> dict:

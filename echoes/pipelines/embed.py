@@ -86,7 +86,8 @@ def embed_photos(limit: int | None = None) -> dict:
 
     torch.set_num_threads(int(os.environ.get("ECHOES_TORCH_THREADS", max(1, (os.cpu_count() or 4) - 2))))
     PHOTO_DIR.mkdir(parents=True, exist_ok=True)
-    todo = [(i, p) for i, p in _media("photo") if i not in _done_ids(PHOTO_DIR)]
+    done = _done_ids(PHOTO_DIR)  # read once: the files are large
+    todo = [(i, p) for i, p in _media("photo") if i not in done]
     if limit:
         todo = todo[:limit]
     if not todo:
@@ -143,7 +144,8 @@ def embed_sounds(limit: int | None = None, max_seconds: float = 60.0) -> dict:
     from ..ml.audio.perch import Perch
 
     SOUND_DIR.mkdir(parents=True, exist_ok=True)
-    todo = [(i, p) for i, p in _media("sound") if i not in _done_ids(SOUND_DIR)]
+    done = _done_ids(SOUND_DIR)  # read once: the files are large
+    todo = [(i, p) for i, p in _media("sound") if i not in done]
     if limit:
         todo = todo[:limit]
     if not todo:

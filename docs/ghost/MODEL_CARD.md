@@ -51,6 +51,14 @@ How often each label is right:
 
 90.7% of the decided labels are right. Detection model AUC on held-out CAL is 0.728 for present and 0.657 for absent: single visits are hard, and the 12 visits per wave are what make the answer reliable.
 
+## The saved model and new sites
+
+`python -m echoes.ghost.model` saves the weights (main fit and 30 refits) as `model.json`: numbers only, no survey rows and no answers. The saved model gives the published 1,200 labels exactly.
+
+Tested as a user would use it (`--test`): CAL sites are hidden in 5 folds, the model trains on the rest, is saved and loaded, and gets the hidden sites as new CSV files. Over all 60 sites, presence is right 91.4% of the time (counting 74.2%); 84% of the losses it reports are real, and it finds 63% of the real losses.
+
+Limits for new data: only species SP01 to SP10, the three regions, four rounds, and conditions like the mission's. Values outside the learned range get a warning. In the tap-in form, an entry left alone uses a typical value.
+
 ## Known weaknesses (not hidden)
 
 - **Loss recall is 64%.** 30 of the 84 true losses on held-out CAL are not labelled "real loss". Most of them are "uncertain", which is exactly what the field-check plan targets.

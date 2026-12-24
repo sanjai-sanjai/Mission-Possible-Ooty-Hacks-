@@ -7,8 +7,8 @@ from sqlalchemy.exc import IntegrityError
 from .. import db
 
 
-def as_dict(a: db.Alert) -> dict:
-    return dict(id=a.id, visit_id=a.visit_id, taxon_id=a.taxon_id, species=a.species, common=a.common,
+def as_dict(a: db.Alert, place: dict | None = None, camera: str | None = None) -> dict:
+    return dict(place=place, camera=camera, id=a.id, visit_id=a.visit_id, taxon_id=a.taxon_id, species=a.species, common=a.common,
                 confidence=a.confidence, screenshot=f"/api/visits/{a.visit_id}/file/screenshot.jpg" if a.screenshot else None,
                 created=a.created.isoformat() if a.created else None, read=a.read, acknowledged=a.acknowledged)
 
@@ -36,7 +36,10 @@ def listing(limit: int = 100, unread_only: bool = False) -> dict:
         st = select(db.Alert).order_by(db.Alert.created.desc(), db.Alert.id.desc())
         if unread_only:
             st = st.where(db.Alert.read.is_(False))
-        items = [as_dict(a) for a in s.scalars(st.limit(limit)).all()]
+        rows = s.scalars(st.limit(limit)).all()
+        of = {i: r or {} for i, r in s.execute(select(db.Visit.id, db.Visit.result).where(
+            db.Visit.id.in_([a.visit_id for a in rows]))).all()}
+        items = [as_dict(a, of.get(a.visit_id, {}).get("place"), of.get(a.visit_id, {}).get("camera")) for a in rows]
         unread = s.scalar(select(func.count()).select_from(db.Alert).where(db.Alert.read.is_(False))) or 0
         unack = s.scalar(select(func.count()).select_from(db.Alert).where(db.Alert.acknowledged.is_(False))) or 0
     return dict(items=items, unread=int(unread), unacknowledged=int(unack))

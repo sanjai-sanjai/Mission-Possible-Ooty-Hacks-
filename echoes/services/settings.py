@@ -20,8 +20,10 @@ DEFAULTS = dict(
     dangerous_taxa=[],             # taxon ids marked dangerous in the Alerts tab
     alarm_volume=0.8,
     alarm_muted=False,
-    camera_lat=None,               # optional home/camera location: enables the existing ecology check
+    camera_lat=None,               # last known place of this computer: used when the browser reports none
     camera_lon=None,
+    camera_accuracy_m=None,
+    camera_place_source=None,      # device (reported by the browser) | manual (set by the user on a map)
     behaviour_enabled=False,       # run the attached behaviour model (see README) after species detection
     behaviour_timeout_s=120.0,
 )
@@ -80,6 +82,15 @@ def validate(patch: dict) -> dict:
                 if not -lim <= v <= lim:
                     errors.append(f"{k} out of range")
                     continue
+        elif k == "camera_accuracy_m":
+            try:
+                v = None if v in (None, "") else round(float(v))
+            except (TypeError, ValueError):
+                errors.append("camera_accuracy_m must be a number or empty")
+                continue
+        elif k == "camera_place_source" and v not in (None, "device", "manual"):
+            errors.append("camera_place_source must be device or manual")
+            continue
         clean[k] = v
     if errors:
         raise ValueError("; ".join(errors))

@@ -26,7 +26,7 @@ gaps are in [docs/BLOCKERS.md](docs/BLOCKERS.md).
   - Splits are grouped by observer and near-duplicate cluster, and audited for leakage.
 - **B. Recognition:**
   - **Acoustic:** Perch 2 windows feed multi-label species heads (overlapping calls), a biological-activity detector, an environmental-sound classifier and spectral denoising.
-  - **Visual:** BioCLIP 2 with a trained species head for 83 species (fine-tuning the last BioCLIP block was also trained and compared; the frozen-backbone head scored higher on validation and was kept), MegaDetector V6 (a camera-trap detector) to find animals, the COCO detector together with MegaDetector to find people and vehicles for blurring, a measured image-quality model, and an empty-frame model for camera traps.
+  - **Visual:** BioCLIP 2 with a trained species head for 92 species (fine-tuning the last BioCLIP block was also trained and compared; the frozen-backbone head scored higher on validation and was kept), D-FINE and MegaDetector V6 to find animals (small ones are looked at enlarged), MobileSAM to outline each animal, one colour per species, the COCO detector together with MegaDetector to find people and vehicles for blurring, a measured image-quality model, and an empty-frame model for camera traps.
 - **C. Multimodal reasoning:**
   - Coverage-aware reliability fusion over the union of image and audio label spaces, with an ecological prior.
   - Conflicts are classified and reported.
@@ -50,7 +50,7 @@ gaps are in [docs/BLOCKERS.md](docs/BLOCKERS.md).
   - Researchers confirm or correct a result and an admin approves it. Every step is audited.
   - Approved corrections on uploaded photos train a challenger species head. It can be promoted only if its macro-F1 on the unchanged test split is at most 0.005 below the champion's and it is at least as accurate on the corrected photos. Otherwise promotion is refused and the challenger is marked rejected. An admin can also reject a challenger, and rollback returns to the previous champion.
   - Held-out records, and uploads that copy a validation, test, unknown-species or cross-region photo, never reach training.
-- **5. Dashboard:** 11 tabs, including Live camera, History, Alerts and Species info; biodiversity trends and ecological links are on the Ecological map tab. **6. Evaluation:** see [docs/EXPERIMENT_RESULTS.md](docs/EXPERIMENT_RESULTS.md); the final state of every requirement is in [docs/COMPLETION_REPORT.md](docs/COMPLETION_REPORT.md).
+- **5. Dashboard:** ten pages, listed under [Dashboard](#dashboard). **6. Evaluation:** see [docs/EXPERIMENT_RESULTS.md](docs/EXPERIMENT_RESULTS.md); the final state of every requirement is in [docs/COMPLETION_REPORT.md](docs/COMPLETION_REPORT.md).
 
 ## Quick start
 
@@ -84,7 +84,8 @@ are flagged non-final in every report.
 ### Run in Docker
 
 The image holds the code and the dashboard only. Models, data and the database stay in the store on the host, which
-is mounted at `/store`. Every request inside the container needs a key: local single-user mode is off there.
+is mounted at `/store`. With compose no key is asked for, because the port is published on 127.0.0.1 only. With plain
+`docker run` every request needs a key.
 
 ```bash
 docker compose -f infrastructure/docker-compose.yml up -d --build   # http://127.0.0.1:8000
@@ -119,20 +120,23 @@ The verified run used the `docker run` form, with a copy of the database. Script
 
 ## Dashboard
 
-| # | Page | What it shows |
-|---|---|---|
-| 1 | Overview | Decision mix, latest analyses, headline test metrics with their sources |
-| 2 | Multimodal lab | Upload photos, audio, location, time and weather; follow the agents live; full result |
-| 3 | Acoustic analysis | Waveform and spectrogram, detected events, per-window species and noise, denoised playback, occlusion map |
-| 4 | Visual analysis | Detected animals with boxes, per-region species, quality, attribution heatmap with deletion test |
-| 5 | Multimodal reasoning | Fusion weights and contributions, conflicts, missing-modality behaviour, fusion test results |
-| 6 | Unknown discovery | UMAP map of unfamiliar observations, clusters with stability and artefact flags, discovery evaluation |
-| 7 | Ecological map | Observations (sensitive species generalised), relative suitability layers by month, location context. Below the map, **trends and ecological links**: each species' share of Western Ghats iNaturalist records by year and month (corrected for the growth in recording, with 95% intervals and a multiple-testing-corrected trend test), what shapes its range in the habitat model, how its habitat suitability follows elevation, temperature and rainfall, and which species are recorded in the same places more often than an effort-aware chance model predicts |
-| 8 | Live camera | Camera and microphone on/off and selection, live species and confidence, boxes when the detector returns them, visit recording with timer; the upload box takes one video (with or without sound), up to 6 photos (JPG, PNG, WebP), one sound (MP3, WAV, M4A, OGG) or photos with a sound, with progress and each input's own result |
-| 9 | History | One folder per visit or upload (`<Species>_<YYYY-MM-DD_HH-MM-SS>` or `Unidentified_…`) with screenshot, video, frames, audio and `result.json`; search, sort, filter, download, delete |
-| 10 | Alerts | Choose dangerous species, alarm (test, stop, mute, volume, acknowledge), alert list with unread count on the tab |
-| 11 | Species info | Fact sheets for the species the models can name: licensed photo and sound with credit, sourced facts, "Not available" where there is no source |
-| 12 | Ghost Lens | PS2 bonus mission, the Ghost Population: what is truly disappearing, not merely no longer detected. Real losses and gains versus ghosts of recorder outages and F2 firmware, with an exact 16-story probability per site and species, a Trend Autopsy, Firmware Twins, a held-out check and a live field-check plan. See [docs/ghost/README.md](docs/ghost/README.md) |
+No key and no sign-in: open http://127.0.0.1:8000 and use everything. Each page shows the answer first; the details open on a click.
+
+| Page | What it shows |
+|---|---|
+| Home | What ECHOES can do, the latest records, and links to the five main features |
+| Identify | Drop a photo, a video or a sound and get a name, how sure it is and why. The same file is analysed again every time |
+| Live camera | Names animals as they appear, records the visit, sounds the alarm for dangerous animals |
+| Center Hub | A wall of up to nine cameras. Each one is a phone: Add camera, scan the code, and its picture appears. Every camera is watched like the Live camera |
+| History | Every camera visit, video, photo and sound, newest first, with its time and place; search, filter, change the place, download, delete |
+| Alerts | Choose the dangerous animals, test or mute the alarm, see past alerts |
+| Map | **Western Ghats 3D** (real sightings on satellite terrain; threatened species only as an approximate area while Safe locations is on), **Ghost Landscape** (the 120 Ghost Lens sites as an illustrated 3D forest, recorders against best estimate) and a 2D map. The 3D map opens from terrain saved on the computer (`python scripts/save_terrain.py`, once) and adds satellite pictures when there is internet. Below it, **trends and ecological links**: how often each species is recorded by year and month (corrected for the growth in recording, with 95% intervals and a multiple-testing-corrected trend test), what shapes its range, and which species are recorded in the same places more often than an effort-aware chance model predicts |
+| Ghost Lens | PS2 bonus mission, the Ghost Population: what is truly disappearing, not merely no longer detected. Try new data, the sites to check first, and how we know. See [docs/ghost/README.md](docs/ghost/README.md) |
+| Species | Fact sheets for the species the models can name: licensed photo and sound with credit, sourced facts |
+| Unknown patterns | Groups of records that match no known species, a lead for an expert |
+| How it works | The steps in plain words, the measured results and the limits |
+
+Older links (`#/acoustic`, `#/visual`, `#/reasoning`, `#/map/<taxon id>`) still open the matching page.
 
 The former tabs Biodiversity analytics, Investigation centre, Training centre, Dataset management and Transparency
 were removed from the navigation on 2026-12-19. Every backend API they used
@@ -154,14 +158,18 @@ real files, run `.\make.ps1 dataset-report` and open, in the store's `reports/da
 - **Videos become photos:** one frame per second is analysed across the whole video (up to 240, spread evenly over longer videos; settings `video_sample_every_s`, `video_timeline_max_frames`), and blurred or dark frames are skipped. Every detected animal in a frame (up to 24) is cropped and classified separately. The 12 clearest, non-duplicate frames form the gallery. The audio track is converted to mono 32 kHz WAV for the sound model. The original file is never modified.
 - **Numbering and counts:** every animal box gets a label such as "Tiger 1", "Tiger 2", numbered left to right per species (`echoes/services/counting.py`). Only boxes the open-set policy names as a known species get a species name; the rest are counted as "Unfamiliar animal", "Animal (not sure)" or too small to name. Each picture shows a line such as "Tiger: 2, Chital: 1. Total 3 animals" on Live, upload results, video frames and the observation page, and a video shows its busiest frame. This groups the existing per-box decisions and changes none of them.
 - **Across frames:** a species is reported when the existing open-set policy named it in at least `video_min_support_frames` frames (default 2). Frames that did not name it never count against it, and a species named in fewer frames is listed under "Needs review". Counts are the largest number visible in a single frame, never a sum over frames.
-- **Combining:** the existing fusion and final decision run on the best frames and the audio, through a normal observation. Visits therefore also appear in tabs 1–7, and unfamiliar patterns appear in Unknown discovery.
+- **Combining:** the existing fusion and final decision run on the best frames and the audio, through a normal observation. Visits therefore also appear under All results, and unfamiliar patterns appear in Unknown patterns.
 - **Steps:** Uploading → Extracting → Images | Audio | Video → Combining results → Saved. Each step shows waiting, processing, completed, skipped or failed, and failed steps can be retried. There is no separate video model: the Video card's timeline comes from frames across the whole clip analysed as photos.
 - **Missing data:** "No audio found in this video", "No species detected from audio", "No clear image found" (the analysis continues with the audio), "No animal detected", "Animal detected, species uncertain" and "Analysis failed" with the reason. No species name is ever forced; when a model is not trained, cards say "Not available".
 - **Live visits:** a visit starts at the first detection: a known species, an unfamiliar pattern, or an ambiguous result with an animal box. It ends after `absence_timeout_s` seconds (default 15) without one, so short gaps never create duplicate visits. The recording is uploaded and processed in the background, and detection and alarms never wait for it.
-- **Alarms:** a species marked dangerous in Alerts sounds an alarm on the live camera immediately, once per visit, with a banner on every tab. Uploads show a danger badge and stay silent.
-- **Privacy:** raw recordings, frames and audio can contain people and voices, so only researcher keys can open them, through a header or a signed link that expires after one hour. Screenshots use the visual agent's blurred display copy: people, and vehicles (for number plates), are blurred with the cut-offs in `configs/privacy.json`; recognition always uses the original image.
+- **Alarms:** a species marked dangerous in Alerts sounds an alarm on the live camera immediately, once per visit, with a banner on every page. Uploads show a danger badge and stay silent.
+- **Center Hub:** simulates a control room with many cameras. `Add camera` shows a QR code; the phone opens the link and becomes that camera. A phone opens its camera only on an https page, so the first camera starts a second, very small https server on the local network (port 8443, `ECHOES_HUB_PORT`; `echoes/api/hub.py`). It serves only the camera page, and only to a camera's own secret link; nothing else of ECHOES can be reached there. ECHOES makes its own certificate (kept in the store), so the phone warns once. The phone and the laptop must be on the same network; the phone's own hotspot works too. The picture travels directly to the laptop's browser (WebRTC) and as single pictures until that works. One picture is analysed at a time, so the cameras take turns: with four cameras each one is looked at about every ten seconds on this laptop. Cameras are forgotten when ECHOES restarts.
+- **Privacy:** raw recordings, frames and audio can contain people and voices, so only this computer (or a researcher key from another one) can open them, through a signed link that expires after one hour. Screenshots use the visual agent's blurred display copy: people, and vehicles (for number plates), are blurred with the cut-offs in `configs/privacy.json`; recognition always uses the original image.
+- **Location:** the browser asks once for the location of the computer. A camera visit is saved with it, an upload says "Uploaded in …", and neither counts as proof of where an uploaded animal was. The place name comes from a list inside ECHOES, so no exact position leaves the computer. Threatened animals show only an approximate area to anyone else. Records without a location can get one in History.
+- **Speed on battery:** Windows 11 slows programs without a window when the laptop is on battery. ECHOES asks Windows not to do this to its own process (`echoes/services/power.py`). For a demo, keep the laptop plugged in.
 - **Photos and sounds:** photos and/or one sound go through `/api/observations`, the existing multimodal path: the result shows each input's own score next to the fused decision. A video goes through the video flow above. Corrupt or unsupported files are refused with "Analysis failed" and the reason.
 - **Settings:** `GET/PUT /api/settings` covers the absence time, frame interval, upload size limit (default 500 MB), frames kept, camera location (optional, used by the ecological check), alarm volume and mute, and dangerous species.
+- **Deleting** a History item also deletes its files, its result and its alert.
 
 ### Connecting a behaviour model
 
@@ -177,7 +185,7 @@ Behaviour analysis is a slot, not a model: until you attach one, every visit sho
                "segments": [{"startSec": 0.0, "endSec": 4.0, "behaviour": "foraging", "confidence": 0.71}]}
    ```
 2. Put `ECHOES_BEHAVIOUR_MODEL=your_package.your_module:analyse` in `.env`.
-3. Enable it with an admin key: `PUT /api/settings {"behaviour_enabled": true}`. Optionally set `behaviour_timeout_s` (default 120).
+3. Enable it on this computer: `PUT /api/settings {"behaviour_enabled": true}`. Optionally set `behaviour_timeout_s` (default 120).
 
 It runs after species detection, in the background, under a timeout. A slow or failing model marks only the Behaviour card as failed: species results, History saving and alarms never wait for it (`echoes/services/behaviour.py`).
 
@@ -195,8 +203,9 @@ Everything else (habitat, diet, features, danger level, safety advice) stays "No
 ## Ghost Lens (PS2 bonus mission)
 
 `.\make.ps1 ghost` (or `make ghost`) cleans the six mission CSVs and fits the detection and occupancy models on CAL
-sites only. It then writes every result to `data/ghost_out/` and `docs/ghost/RESULTS.md`: offline, about 30 seconds.
-`.\make.ps1 run` then shows the **Ghost Lens** tab.
+sites only. It then writes every result and the trained model to `data/ghost_out/` and `docs/ghost/RESULTS.md`: offline, about 30 seconds.
+The **Try new data** box on the Ghost Lens page uses that saved model to answer new sites, tapped in or uploaded as CSV files.
+`.\make.ps1 run` then shows the **Ghost Lens** page.
 
 On the 60 BLIND sites it finds 91 real losses, 64 of them hidden from naive counting by late false alarms. It also finds
 30 ghost declines and 47 ghost increases. On held-out CAL sites, presence is right 91.5% of the time against 74.2% for
@@ -211,19 +220,19 @@ Method, API and tests: [docs/ghost/README.md](docs/ghost/README.md). Honest metr
 - **Jobs:** a persistent queue with two workers. Jobs interrupted by a restart are marked failed with the reason.
 - **Analysis:** an orchestrator runs the acoustic, visual and ecological agents in parallel, each with a timeout and retries. Then the novelty, fusion, explainability, discovery and investigation agents run.
 - **Storage:** results, traces, embeddings, detections and explanations are stored per observation.
-- **Frontend:** a dependency-free single-page app with vendored Plotly, Leaflet and WaveSurfer.
+- **Frontend:** a dependency-free single-page app with vendored Plotly, Leaflet, WaveSurfer, MapLibre GL JS and Three.js (the last two load only when a 3D map opens).
 
 Details: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ## Security and responsible use
 
-- **API keys and roles:** keys map to viewer, researcher and admin roles. They are compared as SHA-256 hashes in constant time, and live only in `.env`.
-- **Local single-user mode (default on the laptop):** requests from the same computer get full access without a key, so the dashboard does not ask for one. Requests from any other computer must send a valid key and get that key's role. The Docker image and docker-compose turn this mode off (`ECHOES_OPEN_ACCESS=0`); turn it off too if a proxy on the same machine forwards outside traffic to the server. Keys shorter than 16 characters are ignored, and the server logs the variable's name (never the key) at start-up.
+- **No key on this computer:** requests from the same computer get full access, and the dashboard never asks for a key.
+- **Other computers:** by default the server listens on 127.0.0.1 only, so nobody else can reach it. If you open it to a network, requests from other computers need a key from `.env` (viewer, researcher or admin; at least 16 characters, compared as SHA-256 hashes in constant time) and get that key's role. Set `ECHOES_OPEN_ACCESS=0` if a proxy on the same machine forwards outside traffic to the server.
 - **Rate limits** apply per client, with tighter limits on uploads.
 - **Uploads:** each file is checked by its content, not its extension, against size limits, and decoded fully before use.
 - **Paths:** traversal-safe artefact serving; security headers on every response.
-- **Sensitive species:** exact coordinates are generalised to a 0.2° grid for anyone below admin.
-- **People:** faces and people detected in photos are blurred. Recordings with likely human speech are not playable by viewers. Live-camera and uploaded recordings, frames and audio are served only to researcher keys; screenshots use people-blurred images.
+- **Sensitive species:** exact coordinates are generalised to a 0.2° grid for everyone except the owner on this computer, and on the 3D map for the owner too while Safe locations is on.
+- **People:** faces and people detected in photos are blurred. Recordings with likely human speech are not playable by viewers. Live-camera and uploaded recordings, frames and audio are served only to this computer or to a researcher key; screenshots use people-blurred images.
 - **No new-species claims:** the system never says a new species was discovered.
 - **No LLM** produces any prediction or explanation.
 
@@ -250,4 +259,5 @@ Each dataset's licence and attribution are listed in [docs/DATASET_REGISTRY.md](
 dashboard's Dataset management page.
 - **Media:** iNaturalist media are used under their individual CC licences, with attribution kept per record. Media under non-commercial licences (CC BY-NC) are used for research only.
 - **Model weights:** BioCLIP 2 (MIT), Perch 2 (Apache 2.0), torchvision detector (BSD-3-Clause).
-- **Frontend libraries:** Plotly (MIT), Leaflet (BSD-2), WaveSurfer (BSD-3); their licence files are in `apps/frontend/vendor`.
+- **Frontend libraries:** Plotly (MIT), Leaflet (BSD-2), WaveSurfer (BSD-3), MapLibre GL JS (BSD-3), Three.js (MIT); their licence files are in `apps/frontend/vendor`.
+- **3D map data:** EOxCloudless 2025 satellite images (CC BY-NC-SA 4.0, **non-commercial use only**), Terrain Tiles on AWS, OpenFreeMap / OpenMapTiles / OpenStreetMap place names. The credits stay visible on the map.

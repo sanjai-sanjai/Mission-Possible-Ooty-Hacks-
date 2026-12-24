@@ -216,19 +216,29 @@ def _stratified_site_draw(sites: pd.DataFrame, rng: np.random.Generator) -> pd.S
 
 def fit_and_predict(visits, site_wave, truth, species, det: GhostDetectionModel, n_boot: int = 30,
                     seed: int = C.SEED) -> tuple[pd.DataFrame, pd.DataFrame, Priors, dict]:
-    """Returns (posterior [4,800 rows], histories [1,200 rows], priors, bootstrap info)."""
+    """Returns (posterior [4,800 rows], histories [1,200 rows], priors, bootstrap info). info["models"] holds the fitted
+    models, the main one first and then one per bootstrap refit: model.py saves them so new sites can be answered."""
     pairs, post, pri = run_once(visits, site_wave, truth, species, det=det)
-    S = summarise(post)
     rng = np.random.default_rng(seed)
     cal_sites = site_wave[(site_wave["wave"] == "W0") & (site_wave["split"] == "CAL")][["site_id", "region"]]
-    boots = {k: [] for k in ("p_occ", "p_loss", "p_gain")}
+    models, boot_posts = [(det, pri)], []
     for _ in range(n_boot):
         w = _stratified_site_draw(cal_sites, rng)
-        _, pb, _ = run_once(visits, site_wave, truth, species, site_weights=w, pairs=pairs)
-        sb = summarise(pb)
-        for k in boots:
-            boots[k].append(sb[k])
-    B = {k: np.stack(v) for k, v in boots.items()} if n_boot else {}
+        det_b = fit_detection(visits, truth, species, site_wave, site_weights=w)
+        _, pb, pri_b = run_once(visits, site_wave, truth, species, det=det_b, site_weights=w, pairs=pairs)
+        models.append((det_b, pri_b))
+        boot_posts.append(pb)
+    posterior, hist = result_tables(pairs, post, boot_posts, visits)
+    return posterior, hist, pri, {"n_boot": n_boot, "post": post, "pairs": pairs, "models": models}
+
+
+def result_tables(pairs: pd.DataFrame, post: np.ndarray, boot_posts: list[np.ndarray],
+                  visits: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """The posterior and history tables from the story probabilities; the bands come from the bootstrap refits."""
+    S = summarise(post)
+    n_boot = len(boot_posts)
+    boots = [summarise(pb) for pb in boot_posts]
+    B = {k: np.stack([sb[k] for sb in boots]) for k in ("p_occ", "p_loss", "p_gain")} if n_boot else {}
 
     def band(key):
         if not n_boot:
@@ -267,8 +277,7 @@ def fit_and_predict(visits, site_wave, truth, species, det: GhostDetectionModel,
     hist["top_history"] = [STORY_LABELS[i] for i in top]
     hist["top_history_p"] = post[np.arange(len(post)), top]
     hist["stories"] = [";".join(f"{x:.4f}" for x in row) for row in post]
-    hist = hist[C.HISTORY_COLS]
-    return posterior, hist, pri, {"n_boot": n_boot, "post": post, "pairs": pairs}
+    return posterior, hist[C.HISTORY_COLS]
 
 
 def priors_report(pri: Priors, truth: pd.DataFrame, pairs: pd.DataFrame) -> dict:

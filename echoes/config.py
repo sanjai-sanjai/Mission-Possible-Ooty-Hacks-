@@ -100,3 +100,15 @@ def load_profile(name: str | None = None) -> Profile:
 def ensure_dirs() -> None:
     for d in (RAW, PROCESSED, EMB, CKPT, REPORTS, MODELS, DBDIR, LOGS, CACHE, UPLOADS, MANIFESTS, SPLITS):
         d.mkdir(parents=True, exist_ok=True)
+
+
+def extension_lists() -> list[dict]:
+    """The approved lists of species added to the first model, oldest first (configs/extension_species*.json)."""
+    import json
+
+    return [json.loads(p.read_text(encoding="utf8")) for p in sorted(CONFIGS.glob("extension_species*.json"))]
+
+
+def added_species() -> list[dict]:
+    """Every species of those lists."""
+    return [s for doc in extension_lists() for s in doc.get("species", [])]

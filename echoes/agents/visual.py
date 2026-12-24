@@ -17,6 +17,7 @@ from ..ml.vision.quality import exif_summary, load, phash, quality_dict
 from .base import Agent
 
 MAX_CROPS = 24  # every detected animal (highest detector scores first, up to this many) is classified on its own crop
+MAX_MAYBES = 12  # weaker finds that count only when the species model names an animal in them
 
 
 PRIVACY_DEFAULTS = dict(person_min_score=0.6, blur_vehicles=False, vehicle_min_score=0.6, blur_radius=18)
@@ -45,6 +46,9 @@ def image_activity_model():
     return joblib.load(CKPT / "vision-activity" / v / "model.joblib") | dict(version=v)
 
 
+_quality_model: dict = {}  # the version in use, kept in memory: it is asked for every animal
+
+
 class VisualAgent(Agent):
     name = "visual_intelligence"
     timeout_s = 240.0
@@ -54,12 +58,67 @@ class VisualAgent(Agent):
 
         return VisionModel.get().version
 
+    def find(self, im, **limits) -> dict:
+        """Every animal in the picture (certain ones and "maybes", each with its outline) and every person, before any
+        species is named (the species model is asked only where one outline may hold two animals, see _apart). When the finder or the outline model is not installed, MegaDetector's boxes are used alone. limits: see scene.find."""
+        from ..ml.vision import finder, scene, segment
+        from ..ml.vision.detector import Detector, detect_for_app
+
+        act = image_activity_model()
+        thr = float(act["detector_threshold"]) if act else 0.5
+        dets, version = detect_for_app(im, Detector.get())  # active finder for animals, plus COCO for people
+        least = privacy_policy()["person_min_score"]
+        people = [d for d in dets if d["group"] == "person" and d["score"] >= least]
+        if not (finder.available() and segment.available()):
+            return dict(activity=act, threshold=thr, detections=dets, version=version, people=people, maybes=[],
+                        animals=[d for d in dets if d["group"] == "animal" and d["score"] >= thr])
+        found = scene.find(im, dets, thr, **limits)  # limits: zoom, maybes, pairs
+        self._apart(im, found)
+        # blurring only ever grows: people the new finder sees are added to the ones found before
+        people += [d for d in found["people"] if d.get("source") in ("d-fine", "zoom") and d["score"] >= least
+                   and all(scene.iou(d["bbox"], p["bbox"]) < 0.7 for p in people)]
+        for d in found["animals"] + found["maybes"]:
+            d["word"] = d["label"]  # used only to follow an animal from picture to picture
+            d["label"] = "animal"  # the finder's own word (antelope, wild bird ...) is not a species name
+        return dict(activity=act, threshold=thr, detections=dets, people=people, animals=found["animals"], maybes=found["maybes"],
+                    version=f"{version}+{finder.Finder.get().version}+{segment.Outliner.get().version}")
+
+    @staticmethod
+    def _apart(im, found: dict) -> None:
+        """Where one animal stands in front of another, both can share one box. Replace it by its two halves when the
+        species model firmly sees a different kind of animal in each (another genus, or another family)."""
+        from ..ml.calibration import softmax
+        from ..ml.vision.model import VisionModel
+        from ..ml.vision.scene import cut, lies_on, two_species
+
+        if not found.get("pairs"):
+            return
+        vm = VisionModel.get()
+        ranks = [str(x).split(" ")[0] for x in vm.labels.names], vm.labels.family
+        pieces = []
+        for p in found["pairs"]:
+            others = [d for d in found["animals"] if d is not p["animal"]]
+            pieces += [cut(im, a, others + [b]) for a, b in (p["parts"], p["parts"][::-1])]
+        P = softmax(vm.from_tokens(vm.tokens(pieces))["logits"], vm.T)
+        for i, p in enumerate(found["pairs"]):
+            if two_species(P[2 * i], P[2 * i + 1], *ranks):
+                at = next(k for k, d in enumerate(found["animals"]) if d is p["animal"])
+                found["animals"][at:at + 1] = p["parts"]
+                # weak finds that show one of the two again
+                found["maybes"] = [m for m in found["maybes"] if not lies_on(m.get("outline"), [d["outline"] for d in p["parts"]])]
+
     def analyze(self, path: str, artefacts: Path) -> dict:
+        from ..services.turns import turn
+
+        with turn():
+            return self._analyze(path, artefacts)
+
+    def _analyze(self, path: str, artefacts: Path) -> dict:
         from PIL import Image
 
         from ..ml.render import blur_regions, draw_boxes
-        from ..ml.vision.detector import Detector, detect_for_app
         from ..ml.vision.model import VisionModel
+        from ..ml.vision.scene import cut
 
         data = Path(path).read_bytes()
         raw = Image.open(path)
@@ -68,28 +127,24 @@ class VisualAgent(Agent):
         q = quality_dict(im)
         ph = phash(im)
         vm = VisionModel.get()
-        det = Detector.get()
-        act = image_activity_model()
-        det_thr = float(act["detector_threshold"]) if act else 0.5
-        dets, det_version = detect_for_app(im, det)  # active finder for animals, plus COCO for people
-        all_animals = [d for d in dets if d["group"] == "animal" and d["score"] >= det_thr]
+        seen = self.find(im)
+        act, det_thr, dets, det_version = seen["activity"], seen["threshold"], seen["detections"], seen["version"]
+        all_animals, maybes = seen["animals"], seen["maybes"][:MAX_MAYBES]
         animals = all_animals[:MAX_CROPS]
         pol = privacy_policy()
-        people = [d for d in dets if d["group"] == "person" and d["score"] >= pol["person_min_score"]]
+        people = seen["people"]
         vehicles = [d for d in dets if d["group"] == "vehicle" and d["score"] >= 0.6]  # reported (artefact reasoning)
         blur_vehicles = [d for d in dets if d["group"] == "vehicle" and d["score"] >= pol["vehicle_min_score"]] \
             if pol["blur_vehicles"] else []  # whole vehicle blurred: no licence-plate detector is used
         W, H = im.size
         crops, regions = [im], [dict(kind="whole_frame", bbox=[0, 0, 1, 1], detector_score=None, detector_label=None)]
-        for d in animals:
-            x, y, w, h = d["bbox"]
-            px, py = 0.15 * w, 0.15 * h
-            x0, y0 = max(0, (x - px) * W), max(0, (y - py) * H)
-            x1, y1 = min(W, (x + w + px) * W), min(H, (y + h + py) * H)
-            if (x1 - x0) < 32 or (y1 - y0) < 32:
-                continue
-            crops.append(im.crop((int(x0), int(y0), int(x1), int(y1))))
-            regions.append(dict(kind="animal_detection", bbox=d["bbox"], detector_score=d["score"], detector_label=d["label"]))
+        for kind, group in (("animal_detection", animals), ("maybe_animal", maybes)):
+            for d in group:
+                if d.get("outline") is None and min(d["bbox"][2] * W, d["bbox"][3] * H) * 1.3 < 32:
+                    continue
+                crops.append(cut(im, d, all_animals + seen["maybes"]))
+                regions.append(dict(kind=kind, bbox=d["bbox"], detector_score=d["score"], detector_label=d["label"],
+                                    finder_kind=d.get("kind"), outline=d.get("outline"), find=d))
         tok = vm.tokens(crops)
         out = vm.from_tokens(tok)
         max_animal = max([d["score"] for d in dets if d["group"] == "animal"], default=0.0)
@@ -143,7 +198,9 @@ class VisualAgent(Agent):
         f = CKPT / "novelty" / str(v) / "image_quality.joblib"
         if not v or not f.exists():
             return None
-        m = joblib.load(f)
+        if _quality_model.get("version") != v:
+            _quality_model.update(version=v, model=joblib.load(f))
+        m = _quality_model["model"]
         q = out["quality"]
         x = [[np.log1p(max(q["blur_laplacian_var"], 0)), q["brightness"], q["contrast"], float(q["low_light"]),
               float(q["monochrome"]), conf]]

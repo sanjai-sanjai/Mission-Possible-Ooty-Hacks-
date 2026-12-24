@@ -1,5 +1,5 @@
-/* Global dangerous-species alarm: banner visible on all 11 tabs, a WebAudio siren tone, unread badge on the Alerts
-   tab. One alarm per visit. Uploaded videos never sound the alarm (they show a danger badge instead). */
+/* The danger alarm: a banner on every page, a siren tone and a number next to Alerts. One alarm per visit. Uploads never
+   sound the alarm; they only carry a "Dangerous" mark. */
 "use strict";
 
 const Alarm = {
@@ -58,20 +58,18 @@ const Alarm = {
     const shot = a.screenshot ? h("img", { src: a.screenshot, alt: "", onerror: e => e.target.remove() }) : null;
     box.hidden = false;
     box.replaceChildren(h("div", { class: "ab-inner" }, shot,
-      h("div", { class: "ab-text" }, h("b", {}, `⚠ Dangerous species: ${a.common || a.species || "unknown"}`),
-        h("span", {}, `${a.species && a.common ? a.species + " · " : ""}confidence ${a.confidence != null ? fmt.p(a.confidence, 0) : "Not available"} · ${fmt.dt(a.created || new Date().toISOString())}`)),
+      h("div", { class: "ab-text" }, h("b", {}, `Danger: ${a.common || a.species || "dangerous animal"}`),
+        h("span", {}, [a.camera, fmt.when(a.created || new Date().toISOString()), Place.name(a.place || Place.here)].filter(Boolean).join(", "))),
       h("div", { class: "row" },
-        a.visit_id ? h("a", { class: "btn small ghost", href: `#/history/${a.visit_id}` }, "Open visit") : null,
-        h("button", { class: "btn small ghost", type: "button", onclick: () => this.stop() }, "Stop sound"),
-        h("button", { class: "btn small ghost", type: "button", onclick: () => { this.muted = !this.muted; this.saveLocal(); if (this.muted) this.stop(); this.render(); } }, this.muted ? "Unmute" : "Mute"),
-        a.id ? h("button", { class: "btn small", type: "button", onclick: () => this.acknowledge(a) }, "Acknowledge") : null,
-        h("button", { class: "btn small ghost", type: "button", "aria-label": "Dismiss banner", onclick: () => { this.stop(); this.current = null; this.render(); } }, "✕")),
-      this.needsSoundPermission() ? h("button", { class: "btn small", type: "button", onclick: () => this.enableSound() }, "Enable alarm sound") : null));
+        this.needsSoundPermission() ? h("button", { class: "btn small ghost", type: "button", onclick: () => this.enableSound() }, "Turn on sound") : h("button", { class: "btn small ghost", type: "button", onclick: () => this.stop() }, "Stop sound"),
+        a.visit_id ? h("a", { class: "btn small ghost", href: `#/history/${a.visit_id}` }, "See it") : null,
+        a.id ? h("button", { class: "btn small", type: "button", onclick: () => this.acknowledge(a) }, "Mark as seen")
+          : h("button", { class: "btn small", type: "button", onclick: () => { this.stop(); this.current = null; this.render(); } }, "Close"))));
   },
   async acknowledge(a) {
     this.stop();
-    try { await API.post(`/api/alerts/${a.id}/acknowledge`); toast("Alert acknowledged"); }
-    catch (e) { toast(e.status === 403 ? "Acknowledging needs a researcher key" : String(e.message), true); }
+    try { await API.post(`/api/alerts/${a.id}/acknowledge`); }
+    catch (e) { toast(String(e.message), true); }
     this.current = null; this.render(); this.poll(false);
     if (typeof PAGES !== "undefined" && location.hash.startsWith("#/alerts")) route();
   },

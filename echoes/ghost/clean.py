@@ -260,3 +260,75 @@ def clean_all(data_dir: Path | str = C.DATA_DIR) -> tuple[dict[str, pd.DataFrame
         "warnings": doc.warnings,
     }
     return tables, quality
+
+# ------------------------------------------------------------------------------------- new sites (model.py, the app's upload)
+NEW_FILES = {  # file -> (columns that must be there, columns that may be missing)
+    "sites.csv": (["site_id", "region"], ["elevation_m", "initial_canopy", "initial_isolation", "audit_cost"]),
+    "surveys.csv": (["survey_id", "site_id", "wave", "replicate", "modality", "active_minutes", "firmware", "time_of_day"],
+                    ["scheduled_minutes", "noise_index", "obstruction_index", "rain_index"]),
+    "detector_outputs.csv": (["survey_id", "species_id", "reported_detection"], ["model_score", "event_count"]),
+    "habitat_by_wave.csv": (["site_id", "wave", "canopy_fraction", "fragmentation", "disturbance_index", "water_availability"], []),
+}
+
+
+def clean_new(raw: dict[str, pd.DataFrame], known_species: set[str]) -> tuple[dict[str, pd.DataFrame], list[dict], list[str]]:
+    """The same cleaning rules for new sites: four files (no answers needed), any number of sites, and gaps allowed.
+    Returns (tables, fixes, warnings). Raises ValueError with a plain message when the files cannot be used."""
+    doc, tables = Doctor(), {}
+    missing = [f for f in NEW_FILES if f not in raw]
+    if missing:
+        raise ValueError(f"Missing file: {', '.join(missing)}. Give all four: {', '.join(NEW_FILES)}.")
+    for file, (must, may) in NEW_FILES.items():
+        df = raw[file].copy()
+        df.columns = [str(c).strip().lower() for c in df.columns]
+        lost = [c for c in must if c not in df]
+        if lost:
+            raise ValueError(f"{file} has no column named {', '.join(lost)}.")
+        if df.empty:
+            raise ValueError(f"{file} has no rows.")
+        for c in may:
+            if c not in df:
+                df[c] = ""
+        df = _normalise_text(df[must + may].astype(str), file, doc)
+        tables[TABLE_NAMES[file]] = df
+    sched = tables["surveys"]["scheduled_minutes"]
+    tables["surveys"]["scheduled_minutes"] = sched.mask(sched.isin(MISSING), tables["surveys"]["modality"].map({"audio": "60", "camera": "240"}))
+    for file in NEW_FILES:
+        t = TABLE_NAMES[file]
+        tables[t] = _ranges(_dedupe(_to_numeric(tables[t], file, doc), file, doc), file, doc)
+    sites, surv, det, hab = (tables[k] for k in ("sites", "surveys", "detections", "habitat"))
+
+    def allowed(df, file, col, values):
+        bad = sorted(set(df.loc[~df[col].isin(values), col]))
+        if bad:
+            raise ValueError(f"{file}: {col} can only be {', '.join(values)}. Found: {', '.join(map(repr, bad[:5]))}.")
+
+    allowed(sites, "sites.csv", "region", C.REGIONS)
+    allowed(surv, "surveys.csv", "wave", C.WAVES)
+    allowed(hab, "habitat_by_wave.csv", "wave", C.WAVES)
+    allowed(surv, "surveys.csv", "modality", C.MODALITIES)
+    allowed(surv, "surveys.csv", "firmware", C.FIRMWARES)
+    allowed(surv, "surveys.csv", "time_of_day", C.TIMES_OF_DAY)
+    if surv["replicate"].isna().any() or surv["scheduled_minutes"].isna().any():
+        raise ValueError("surveys.csv: replicate and scheduled_minutes must be numbers.")
+
+    def drop(df, keep, text):
+        if (~keep).any():
+            doc.warnings.append(f"{int((~keep).sum()):,} {text}")
+        return df[keep].reset_index(drop=True)
+
+    surv = drop(surv, surv["site_id"].isin(sites["site_id"]), "visits skipped: their site is not in sites.csv.")
+    unknown = sorted(set(det["species_id"]) - known_species)
+    det = drop(det, det["species_id"].isin(known_species),
+               f"recorder rows skipped: the model never learned {', '.join(unknown[:5])}. It knows {min(known_species)} to {max(known_species)}.")
+    det = drop(det, det["survey_id"].isin(surv["survey_id"]), "recorder rows skipped: their visit is not in surveys.csv.")
+    if det.empty:
+        raise ValueError(f"No usable recorder rows. The model knows only {min(known_species)} to {max(known_species)}, and every survey_id "
+                         "in detector_outputs.csv must also be in surveys.csv.")
+    none = sorted(set(sites["site_id"]) - set(surv["site_id"]))
+    if none:
+        doc.warnings.append(f"{len(none)} sites have no visits and get no answer: {', '.join(none[:5])}.")
+    det = _recover_detections(det, doc) if det["model_score"].notna().any() else det.assign(rd_from_score=False)
+    surv["replicate"], surv["scheduled_minutes"] = surv["replicate"].astype("Int64"), surv["scheduled_minutes"].astype("Int64")
+    tables = {"sites": sites.assign(split="NEW"), "surveys": surv, "detections": det, "habitat": hab[hab["site_id"].isin(sites["site_id"])]}
+    return tables, doc.fixes, doc.warnings

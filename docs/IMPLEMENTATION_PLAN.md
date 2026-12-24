@@ -23,7 +23,7 @@ Status column updated on 21 Dec 2026; the dated record of every stage is in [PRO
 | 3. Splits | Groups of observer plus near-duplicate cluster, StratifiedGroupKFold, cross-region filtering, unknown-species splits, leakage audits, frozen manifests | `create-splits` | done (`splits.json`; extended 20 Dec) |
 | 4. Representations | Perch 2 windows (all recordings); BioCLIP 2 last-block input tokens (float16, all photos); CCT frames | `embed` | done |
 | 5. Acoustic models | See below | `train-audio` | done (`audio.json`) |
-| 6. Visual models | See below | `train-vision`, `train-vision-activity` | done; extended to 83 species on 20 Dec (`vision_extension.json`) |
+| 6. Visual models | See below | `train-vision`, `train-vision-activity` | done; extended to 83 species on 20 Dec and 92 on 23 Dec (`vision_extension.json`) |
 | 7. Ecology | See below | `train-ecology` | done |
 | 8. Open-set and calibration | See below | `fit-open-set`, `calibrate` | done (`openset.json`, `calibration.json`) |
 | 9. Self-supervised | Contrastive audio adapter, masked-token BioCLIP adaptation, cross-modal projections; k-NN, few-shot and unknown-clustering comparison | `train-self-supervised` | done 21 Dec (`self_supervised.json`); photo version measured, not adopted by discovery |

@@ -241,6 +241,48 @@ def test_ghost_api_routes(client, pipeline_out, monkeypatch):
     assert client.get("/api/ghost/site/SITE-999").status_code == 404
 
 
+def test_landscape_matches_the_other_routes(client, pipeline_out, monkeypatch):
+    """The 3D view gets one response; every number in it must be the one the Ghost Lens tab shows."""
+    out, _, _ = pipeline_out
+    monkeypatch.setenv("ECHOES_GHOST_OUT", str(out))
+    r = client.get("/api/ghost/landscape")
+    d = r.json()
+    assert r.headers["content-encoding"] == "gzip"
+    assert client.get("/api/ghost/landscape", headers={"Accept-Encoding": "identity"}).json() == d
+    assert len(d["sites"]) == 120 and d["pairs"] == 1200 and all(len(s["species"]) == 10 for s in d["sites"])
+    assert {g: sum(s["region"] == g for s in d["sites"]) for g in C.REGIONS} == {"CENTRAL": 40, "NORTH": 40, "SOUTH": 40}
+    head = client.get("/api/ghost/summary").json()["headline"]
+    for name, keep in (("all", {"BLIND", "CAL"}), ("blind", {"BLIND"}), ("cal", {"CAL"})):
+        got = {k: 0 for k in head[name]}
+        for s in d["sites"]:
+            for x in s["species"]:
+                got[x["call"]] += s["split"] in keep
+        assert got == head[name]
+    hidden = [x for s in d["sites"] for x in s["species"] if x["call"] == "GENUINE_LOSS" and max(x["seen"][2:])]
+    assert len(hidden) == head["hidden_losses"]["all"]
+    s = next(x for x in d["sites"] if x["site_id"] == "SITE-110")
+    one = client.get("/api/ghost/site/SITE-110").json()
+    assert s["elevation_m"] == one["elevation_m"] and s["region"] == one["region"] and s["in_plan"] == one["in_plan"]
+    for key in ("canopy_fraction", "fragmentation", "disturbance_index", "water_availability"):
+        assert np.allclose(s["habitat"][key], [w[key] for w in one["habitat"]], atol=1e-4)
+    for a, b in zip(s["species"], one["species"]):
+        assert a["species_id"] == b["species_id"] and a["call"] == b["call"] and a["reason"] == b["reason"]
+        assert a["seen"] == [w["naive_detected"] for w in b["waves"]] and a["off"] == [w["off_visits"] for w in b["waves"]]
+        assert np.allclose(a["p"], [w["p_occ"] for w in b["waves"]], atol=1e-4) and a["truth"] == b["held_out"]["truth"]
+    plan = client.get("/api/ghost/plan").json()
+    assert {x["site_id"] for x in d["sites"] if x["in_plan"]} == {x["site_id"] for x in plan["sites"]}
+
+
+def test_landscape_invents_no_places_or_names(client, pipeline_out, monkeypatch):
+    out, _, _ = pipeline_out
+    monkeypatch.setenv("ECHOES_GHOST_OUT", str(out))
+    d = client.get("/api/ghost/landscape").json()
+    assert "positions do not" in d["note"]
+    keys = {k for s in d["sites"] for k in s} | {k for s in d["species"] for k in s}
+    assert not keys & {"lat", "lon", "latitude", "longitude", "x", "y", "z", "common", "common_name", "scientific_name", "photo"}
+    assert all(s["truth"] is None for x in d["sites"] if x["split"] == "BLIND" for s in x["species"])
+
+
 def test_ghost_api_explains_missing_results(client, tmp_path, monkeypatch):
     monkeypatch.setenv("ECHOES_GHOST_OUT", str(tmp_path))
     r = client.get("/api/ghost/summary")

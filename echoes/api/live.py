@@ -28,6 +28,7 @@ from .. import db
 from ..config import STORE
 from ..ml.decision import KNOWN
 from ..services import alerts, behaviour, extract, media, settings, species_info, visits
+from ..services import place as places
 from . import jobs
 from .security import Principal, limiter, principal, require
 
@@ -75,6 +76,25 @@ def _visit_or_404(vid: str) -> dict:
         _404(e)
 
 
+def _seen_by(v: dict, p: Principal) -> dict:
+    """A visit, alert or History item as this caller may see it: the exact place of a threatened species is for admins
+    (and this computer) only, everyone else gets the 0.2 degree grid."""
+    from ..ml.datasets import taxonomy as tx
+
+    sens = bool(v["sensitive"] if "sensitive" in v else v.get("taxon_id") is not None and tx.is_sensitive(int(v["taxon_id"])))
+    v["place"] = places.view(v.get("place"), sens, p.has("admin") or (p.has("researcher") and not sens))
+    if isinstance(v.get("result"), dict):
+        v["result"].pop("place", None)
+    return v
+
+
+def _place(lat, lon, accuracy_m, source) -> dict | None:
+    try:
+        return places.clean(lat, lon, accuracy_m, source)
+    except ValueError as e:
+        raise HTTPException(422, str(e)) from e
+
+
 async def _save_upload(f: UploadFile, dst: Path, limit_bytes: int) -> int:
     n = 0
     dst.parent.mkdir(parents=True, exist_ok=True)
@@ -107,7 +127,8 @@ def _check_length(request: Request):
 # ------------------------------------------------------------------------------------------------------- settings
 @router.get("/api/settings", tags=["settings"])
 def get_settings(p: Principal = Depends(require("viewer"))):
-    return dict(settings=settings.get(), ranges={k: list(v) for k, v in settings.RANGES.items()},
+    return dict(settings=settings.get(), place=places.view(places.saved(), exact=p.has("researcher")) if p.has("researcher") else None,
+                ranges={k: list(v) for k, v in settings.RANGES.items()},
                 models=media.ready(), behaviour=dict(connected=behaviour.connected(),
                                                      configured=bool(os.environ.get("ECHOES_BEHAVIOUR_MODEL"))),
                 video_types=sorted(extract.VIDEO_EXT))
@@ -122,7 +143,7 @@ def put_settings(patch: dict = Body(...), p: Principal = Depends(require("resear
     except ValueError as e:
         raise HTTPException(422, str(e)) from e
     db.audit("settings_changed", user=p.name, target="app", keys=sorted(patch))
-    return dict(settings=out)
+    return dict(settings=out, place=places.view(places.saved()))
 
 
 @router.get("/api/supported-species", tags=["species"])
@@ -150,7 +171,8 @@ def supported_species(q: str | None = None, p: Principal = Depends(require("view
 
 # ------------------------------------------------------------------------------------------------------- live
 @router.post("/api/live/frame", tags=["live"])
-async def live_frame(request: Request, frame: UploadFile = File(...), p: Principal = Depends(require("researcher"))):
+async def live_frame(request: Request, frame: UploadFile = File(...), camera: str | None = Form(None, max_length=80),
+                     p: Principal = Depends(require("researcher"))):
     """One camera frame -> species decision and boxes (same analyzeMedia as uploaded videos). Busy -> 429, the client
     simply sends its next frame later; frames are never queued."""
     limiter.check(f"live:{request.client.host if request.client else '-'}", 240, 20)
@@ -172,13 +194,20 @@ async def live_frame(request: Request, frame: UploadFile = File(...), p: Princip
             raise HTTPException(422, "the frame is not a readable image") from e
         import anyio
 
-        r = await anyio.to_thread.run_sync(media.analyze_media, "frame", d / "frame.jpg", d / "artefacts")
+        r = await anyio.to_thread.run_sync(lambda: media.analyze_media("frame", d / "frame.jpg", d / "artefacts", camera=camera))
     finally:
         _frame_sem.release()
     _sweep_live_tmp()
     r["frame_id"] = fid
     r.pop("display", None)
     r.pop("boxes", None)
+    r.pop("regions", None)  # the animals carry everything the page draws
+    bad = [a for a in r.get("animals") or [] if a["category"] == KNOWN and settings.is_dangerous(a["taxon_id"])]
+    for a in bad:
+        a["dangerous"] = True
+    if bad:  # a dangerous animal is the answer of the frame, even when another animal in it was named with more certainty
+        top = max(bad, key=lambda a: a["confidence"] or 0)
+        r.update(decision=KNOWN, taxon_id=top["taxon_id"], species=top["species"], common=top["common"], confidence=top["confidence"])
     r["dangerous"] = bool(r.get("decision") == KNOWN and settings.is_dangerous(r.get("taxon_id")))
     return r
 
@@ -198,14 +227,18 @@ def _sweep_live_tmp(max_age_s: float = 300):
 @router.post("/api/visits/live/start", tags=["live"], status_code=201)
 async def live_start(frame_id: str | None = Form(None), started_at: str | None = Form(None), taxon_id: int | None = Form(None),
                      species: str | None = Form(None), common: str | None = Form(None), confidence: float | None = Form(None),
-                     decision: str | None = Form(None), p: Principal = Depends(require("researcher"))):
-    """A visit starts at the first detection. The arrival screenshot is the analysed frame with people blurred."""
+                     decision: str | None = Form(None), lat: float | None = Form(None), lon: float | None = Form(None),
+                     accuracy_m: float | None = Form(None), place_source: str | None = Form(None),
+                     camera: str | None = Form(None, max_length=40), p: Principal = Depends(require("researcher"))):
+    """A visit starts at the first detection. The arrival screenshot is the analysed frame with people blurred, saved
+    with the place the browser reported for the camera, and with the camera's name when it is one of Center Hub."""
+    place = _place(lat, lon, accuracy_m, place_source)
     shot, blurred = None, False
     if frame_id and frame_id.isalnum():
         disp = LIVE_TMP / frame_id / "artefacts" / "display.jpg"
         if disp.exists():
             shot, blurred = disp.read_bytes(), True
-    v = visits.create_live_visit(started_at, taxon_id, species, common, confidence, decision, shot, user=p.name)
+    v = visits.create_live_visit(started_at, taxon_id, species, common, confidence, decision, shot, user=p.name, place=place, camera=camera)
     if blurred:
         with db.session() as s:
             vv = s.get(db.Visit, v["id"])
@@ -213,7 +246,7 @@ async def live_start(frame_id: str | None = Form(None), started_at: str | None =
     alert = None
     if v["danger"]:
         alert, _ = alerts.raise_alert(v["id"], v["taxon_id"], v["species"], v["common"], v["confidence"], shot is not None)
-    return dict(visit=visits.as_dict_by_id(v["id"]), alert=alert)
+    return dict(visit=_seen_by(visits.as_dict_by_id(v["id"]), p), alert=alert and _seen_by(dict(alert, place=place, camera=camera), p))
 
 
 @router.post("/api/visits/{vid}/live/update", tags=["live"])
@@ -226,7 +259,8 @@ def live_update(vid: str, body: dict = Body(...), p: Principal = Depends(require
     alert = None
     if v["danger"]:
         alert, _ = alerts.raise_alert(vid, v["taxon_id"], v["species"], v["common"], v["confidence"], bool(v["screenshot"]))
-    return dict(visit=v, alert=alert)
+        alert = _seen_by(dict(alert, place=v["place"], camera=v["camera"]), p)
+    return dict(visit=_seen_by(v, p), alert=alert)
 
 
 @router.post("/api/visits/{vid}/live/finish", tags=["live"], status_code=202)
@@ -263,21 +297,25 @@ def visit_alert(vid: str, p: Principal = Depends(require("researcher"))):
     if not v["danger"]:
         raise HTTPException(409, "this visit's species is not marked dangerous")
     a, created = alerts.raise_alert(vid, v["taxon_id"], v["species"], v["common"], v["confidence"], bool(v["screenshot"]))
-    return dict(alert=a, created=created)
+    return dict(alert=_seen_by(dict(a, place=v["place"]), p), created=created)
 
 
 # ------------------------------------------------------------------------------------------------------- uploads
 @router.post("/api/videos", tags=["videos"], status_code=201)
-async def upload_video(request: Request, video: UploadFile = File(...), p: Principal = Depends(require("researcher"))):
-    """Upload one video (MP4 / MOV / WebM / AVI). It is validated by decoding; analysis starts with /analyse."""
+async def upload_video(request: Request, video: UploadFile = File(...), lat: float | None = Form(None),
+                       lon: float | None = Form(None), accuracy_m: float | None = Form(None),
+                       place_source: str | None = Form(None), p: Principal = Depends(require("researcher"))):
+    """Upload one video (MP4 / MOV / WebM / AVI). It is validated by decoding; analysis starts with /analyse. The place
+    is where it was uploaded, or where it was filmed when place_source is "manual"."""
     _check_length(request)
+    place = _place(lat, lon, accuracy_m, place_source)
     ext = Path(video.filename or "").suffix.lower()
     if ext not in extract.VIDEO_EXT:
         raise HTTPException(415, "unsupported file type: upload an MP4, MOV, WebM or AVI video")
     tmp = TMP / f"{uuid.uuid4().hex}{ext}"
     await _save_upload(video, tmp, _limit_bytes())
     try:
-        return visits.create_upload(tmp, Path(video.filename).name, user=p.name)
+        return _seen_by(visits.create_upload(tmp, Path(video.filename).name, user=p.name, place=place), p)
     except (ValueError, extract.ExtractError) as e:
         tmp.unlink(missing_ok=True)
         raise HTTPException(422, str(e)) from e
@@ -313,6 +351,21 @@ def retry(vid: str, body: dict | None = Body(None), p: Principal = Depends(requi
 
 
 # ------------------------------------------------------------------------------------------------------- history
+@router.get("/api/history", tags=["history"])
+def history(q: str | None = None, kind: str | None = None, danger: bool | None = None, date_from: str | None = None,
+            date_to: str | None = None, sort: str = "newest", page: int = Query(1, ge=1), size: int = Query(24, ge=1, le=1000),
+            p: Principal = Depends(require("viewer"))):
+    """Camera visits, videos, photos and sounds analysed here, in one list."""
+    if kind and kind not in visits.KINDS:
+        raise HTTPException(422, f"kind must be one of {', '.join(visits.KINDS)}")
+    out = visits.history(q, kind, danger, date_from, date_to, sort, page, size)
+    for it in out["items"]:
+        _seen_by(it, p)
+        if it["image"] and it["kind"] in ("camera", "video") and p.has("researcher"):
+            it["image"] += f"?t={file_token(it['id'])}"  # not every screenshot is blurred: those need the signed link
+    return out
+
+
 @router.get("/api/visits", tags=["history"])
 def list_visits(q: str | None = None, taxon_id: int | None = None, source: str | None = None, danger: bool | None = None,
                 date_from: str | None = None, date_to: str | None = None, sort: str = "newest",
@@ -322,6 +375,8 @@ def list_visits(q: str | None = None, taxon_id: int | None = None, source: str |
         for it in out["items"]:
             if it["screenshot"]:
                 it["screenshot"] += f"?t={file_token(it['id'])}"
+    for it in out["items"]:
+        _seen_by(it, p)
     return out
 
 
@@ -330,7 +385,39 @@ def get_visit(vid: str, p: Principal = Depends(require("viewer"))):
     v = _visit_or_404(vid)
     v["can_play"] = p.has("researcher")
     v["file_token"] = file_token(vid) if p.has("researcher") else None
-    return v
+    return _seen_by(v, p)
+
+
+@router.post("/api/place-name", tags=["history"])
+def place_name(body: dict = Body(...), p: Principal = Depends(require("viewer"))):
+    """The nearest town to a point, from the list inside ECHOES: nothing is looked up online, nothing is stored."""
+    c = _place(body.get("lat"), body.get("lon"), None, "manual")
+    return dict(name=places.name(c["lat"], c["lon"]) if c else None)
+
+
+@router.post("/api/history/fill-places", tags=["history"])
+def fill_places(body: dict = Body(...), p: Principal = Depends(require("researcher"))):
+    """Give every History item that has no location the one the user confirmed (items from before places were saved)."""
+    place = _place(body.get("lat"), body.get("lon"), body.get("accuracy_m"), "manual")
+    if place is None:
+        raise HTTPException(422, "send the latitude and longitude")
+    n = visits.fill_places(place)
+    db.audit("history_places_filled", user=p.name, target=str(n))
+    return dict(updated=n)
+
+
+@router.put("/api/visits/{vid}/place", tags=["history"])
+def set_visit_place(vid: str, body: dict = Body(...), p: Principal = Depends(require("researcher"))):
+    """Say where a visit or video was recorded (for example one from before places were saved)."""
+    place = _place(body.get("lat"), body.get("lon"), body.get("accuracy_m"), "manual")
+    if place is None:
+        raise HTTPException(422, "send the latitude and longitude")
+    try:
+        out = visits.set_place(vid, place)
+    except KeyError as e:
+        _404(e)
+    db.audit("visit_place_set", user=p.name, target=vid)
+    return _seen_by(out, p)
 
 
 @router.get("/api/visits/{vid}/file/{rel:path}", tags=["history"])
@@ -375,7 +462,10 @@ def delete_visit(vid: str, p: Principal = Depends(require("researcher"))):
 # ------------------------------------------------------------------------------------------------------- alerts
 @router.get("/api/alerts", tags=["alerts"])
 def list_alerts(limit: int = Query(100, ge=1, le=500), unread: bool = False, p: Principal = Depends(require("viewer"))):
-    return alerts.listing(limit, unread)
+    out = alerts.listing(limit, unread)
+    for a in out["items"]:
+        _seen_by(a, p)
+    return out
 
 
 @router.post("/api/alerts/read-all", tags=["alerts"])

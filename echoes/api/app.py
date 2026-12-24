@@ -14,10 +14,9 @@ from datetime import datetime
 from pathlib import Path
 
 import numpy as np
-from fastapi import Depends, FastAPI, File, Form, HTTPException, Query, Request, UploadFile
+from fastapi import Body, Depends, FastAPI, File, Form, HTTPException, Query, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse, Response, StreamingResponse
-from fastapi.staticfiles import StaticFiles
 from sqlalchemy import func, select
 
 from .. import db
@@ -26,11 +25,13 @@ from ..ml import registry
 from ..ml.decision import AMBIGUOUS, CATEGORIES, KNOWN, NOISE, UNFAMILIAR
 from ..utils.logs import log
 from . import jobs
-from .security import Principal, keys_configured, limiter, open_access, principal, public_read, require, short_keys
+from .security import Principal, keys_configured, limiter, open_access, open_to_all, principal, public_read, require, short_keys
+from .web import Pages
 
 VERSION = "1.0.0"
 FRONTEND = REPO / "apps" / "frontend"
 ARTEFACTS = STORE / "artefacts"
+TERRAIN = STORE / "terrain"
 app = FastAPI(title="ECHOES Beyond the Canopy API", version=VERSION,
               description="Multimodal wildlife intelligence: acoustic and visual recognition, ecological reasoning, "
                           "open-set decisions and pattern discovery. Unfamiliar patterns are leads for expert review, "
@@ -57,12 +58,27 @@ async def rate_limit(request: Request, call_next):
     return resp
 
 
+def _warm_animals():
+    """Load the finder and the outline model, and let each run once: the first run is the slowest."""
+    from PIL import Image
+
+    from ..ml.vision import finder, segment
+    from ..services.turns import turn
+
+    if finder.available() and segment.available():
+        im = Image.new("RGB", (640, 480), (90, 110, 80))
+        with turn():
+            finder.Finder.get().detect(im)
+            segment.Outliner.get().look(im).boxes([[100, 100, 300, 300]])
+
+
 def _warmup():
     _warm["status"] = "loading"
-    for name, fn in (("vision", lambda: __import__("echoes.ml.vision.model", fromlist=["x"]).VisionModel.get()),
+    for name, fn in (("vision", lambda: __import__("echoes.ml.vision.model", fromlist=["x"]).VisionModel.get().bc.drop_text()),
                      ("audio", lambda: __import__("echoes.ml.audio.model", fromlist=["x"]).AudioModel.get()),
                      ("perch", lambda: __import__("echoes.ml.audio.perch", fromlist=["x"]).Perch.get()),
                      ("detector", lambda: __import__("echoes.ml.vision.detector", fromlist=["x"]).Detector.get()),
+                     ("animals", _warm_animals),
                      ("open_set", lambda: __import__("echoes.pipelines.openset", fromlist=["x"]).load_policy()),
                      ("ecology", lambda: __import__("echoes.pipelines.ecology", fromlist=["x"]).load_ecology()),
                      ("fusion", lambda: __import__("echoes.pipelines.fusion", fromlist=["x"]).load_fusion())):
@@ -79,9 +95,13 @@ def startup():
     db.init_db()
     for name in short_keys():  # the name only; the key is never logged
         log(f"{name} is shorter than 16 characters and is ignored: requests that need it (from other computers, or with ECHOES_OPEN_ACCESS=0) get 'invalid API key'")
-    jobs.recover()
-    from ..services import visits
+    if open_to_all():
+        log("ECHOES_OPEN_ACCESS=all: every request has full access without a key; publish the port on this computer only")
+    from ..services import power, visits
 
+    if power.full_speed():
+        log("full speed: Windows will not slow the analysis down on battery")
+    jobs.recover()
     visits.recover()
     if os.environ.get("ECHOES_WARMUP", "1") == "1":
         threading.Thread(target=_warmup, daemon=True).start()
@@ -99,6 +119,16 @@ def _coords(o, p: Principal) -> dict:
                 precision="generalised to 0.2 degrees (threatened species)" if o.sensitive else "exact")
 
 
+_PUBLIC = Principal("viewer", "safe locations")  # what the public may see, used when "Safe locations" is on
+
+
+def _place_view(o, p: Principal) -> dict | None:
+    from ..services import place as places
+    from ..services.visits import record_place
+
+    return places.view(record_place(o), bool(o.sensitive), p.has("admin") or (p.has("researcher") and not o.sensitive))
+
+
 def _obs_brief(o, sp: dict, p: Principal, media: list | None = None) -> dict:
     t = sp.get(o.decision_taxon_id)
     d = dict(id=o.id, status=o.status, decision=o.decision, taxon_id=o.decision_taxon_id,
@@ -106,7 +136,8 @@ def _obs_brief(o, sp: dict, p: Principal, media: list | None = None) -> dict:
              confidence=o.decision_confidence, novelty=o.novelty, priority=o.priority, cluster_id=o.cluster_id,
              review_status=o.review_status, origin=o.origin, observed_at=o.observed_at.isoformat() if o.observed_at else None,
              created=o.created.isoformat() if o.created else None, has_audio=o.has_audio, has_image=o.has_image,
-             habitat_zone=o.habitat_zone, season=o.season, sensitive=o.sensitive, error=o.error, **_coords(o, p))
+             habitat_zone=o.habitat_zone, season=o.season, sensitive=o.sensitive, error=o.error, place=_place_view(o, p),
+             **_coords(o, p))
     if media is not None:
         d["thumb"] = next((f"/api/media/{m.id}/display" for m in media if m.kind == "image" and (m.derived or {}).get("display")), None)
     return d
@@ -208,10 +239,24 @@ async def create_observation(request: Request, images: list[UploadFile] = File(d
                              lon: float | None = Form(None), observed_at: str | None = Form(None),
                              temp_c: float | None = Form(None), humidity_pct: float | None = Form(None),
                              precip_mm: float | None = Form(None), notes: str | None = Form(None),
-                             allow_duplicate: bool = Form(False), p: Principal = Depends(require("researcher"))):
+                             place_lat: float | None = Form(None), place_lon: float | None = Form(None),
+                             place_accuracy_m: float | None = Form(None), place_source: str | None = Form(None),
+                             p: Principal = Depends(require("researcher"))):
     """Submit an image (or several), an audio recording, or both, with optional location, time and weather.
-    The files are validated (content-sniffed format, size, decode) before anything is stored for analysis."""
+    The files are validated (content-sniffed format, size, decode) before anything is stored for analysis. The same
+    file may be sent again: it is always analysed.
+
+    lat / lon say where the animal was recorded, and the habitat check uses them. place_* say where the file was
+    uploaded: they are only kept and shown, unless place_source is "manual" (the user set the recording place)."""
     from ..agents.data import DataQualityAgent
+    from ..services import place as places
+
+    try:
+        place = places.clean(place_lat, place_lon, place_accuracy_m, place_source)
+    except ValueError as e:
+        raise HTTPException(422, str(e)) from e
+    if place and place["source"] == "manual" and lat is None:
+        lat, lon = place["lat"], place["lon"]
 
     images = [f for f in images if f and f.filename]
     if audio is not None and not audio.filename:
@@ -241,11 +286,6 @@ async def create_observation(request: Request, images: list[UploadFile] = File(d
             final = d / f"{kind}-{len(files)}{ext}"
             tmp.replace(final)
             r["path"] = str(final)
-            dup = dq.duplicates(r["sha256"], r.get("phash"))
-            if dup and not allow_duplicate:
-                raise HTTPException(409, dict(message="this file was already submitted", duplicates=dup,
-                                              hint="resubmit with allow_duplicate=true to analyse it again"))
-            r["duplicates"] = dup
             checks.append(r)
             files.append((kind, r))
     except HTTPException:
@@ -260,9 +300,8 @@ async def create_observation(request: Request, images: list[UploadFile] = File(d
                              observed_at=c.get("observed_at"), month=c.get("month"), hour=c.get("hour"),
                              temp_c=c.get("temp_c"), humidity_pct=c.get("humidity_pct"), precip_mm=c.get("precip_mm"),
                              has_audio=any(k == "audio" for k, _ in files), has_image=any(k == "image" for k, _ in files),
-                             status="queued", summary=dict(notes=(notes or "")[:2000], submitted_by=p.name,
-                                                           input_issues=meta["issues"] + sum([r["issues"] for _, r in files], []),
-                                                           duplicates=sum([r["duplicates"] for _, r in files], []))))
+                             status="queued", summary=dict(notes=(notes or "")[:2000], submitted_by=p.name, place=place,
+                                                           input_issues=meta["issues"] + sum([r["issues"] for _, r in files], []))))
         s.flush()
         for kind, r in files:
             s.add(db.MediaFile(observation_id=obs_id, kind=kind, path=r["path"], original_name=r["original_name"],
@@ -297,10 +336,12 @@ def _is_animal_box(d) -> bool:
 
 
 def _media_counts(dets, m) -> dict:
+    from ..services import colours
     from ..services.counting import count_animals
 
     mine = [d for d in dets if d.media_id == m.id and _is_animal_box(d)]
     c = count_animals([_det_box(d) for d in mine], (m.derived or {}).get("animal_count"))
+    c["legend"] = colours.legend(c, colours.assign([e["taxon_id"] for e in c["species"]]))  # same colours as in the picture
     return {k: v for k, v in c.items() if k != "instances"}
 
 
@@ -327,6 +368,47 @@ def reanalyze(obs_id: str, p: Principal = Depends(require("researcher"))):
             raise HTTPException(404, "observation not found")
         o.status = "queued"
     return dict(job_id=jobs.submit("analyze", dict(observation_id=obs_id)))
+
+
+@app.put("/api/observations/{obs_id}/place", tags=["observations"])
+def set_observation_place(obs_id: str, body: dict = Body(...), p: Principal = Depends(require("researcher"))):
+    """Say where an uploaded photo or sound was recorded."""
+    from ..services import place as places, visits
+
+    try:
+        place = places.clean(body.get("lat"), body.get("lon"), body.get("accuracy_m"), "manual")
+    except ValueError as e:
+        raise HTTPException(422, str(e)) from e
+    if place is None:
+        raise HTTPException(422, "send the latitude and longitude")
+    with db.session() as s:
+        o = s.get(db.Observation, obs_id)
+        if o is None:
+            raise HTTPException(404, "observation not found")
+        if o.origin not in visits.OWN_ORIGINS:
+            raise HTTPException(409, "this record belongs to the reference data and keeps its own place")
+    visits.set_record_place(obs_id, place)
+    db.audit("observation_place_set", user=p.name, target=obs_id)
+    with db.session() as s:
+        return dict(place=_place_view(s.get(db.Observation, obs_id), p))
+
+
+@app.delete("/api/observations/{obs_id}", tags=["observations"])
+def delete_observation(obs_id: str, p: Principal = Depends(require("researcher"))):
+    """Delete a photo or sound uploaded here, with its files and result. Dataset samples cannot be deleted."""
+    from ..services import visits
+
+    with db.session() as s:
+        o = s.get(db.Observation, obs_id)
+        if o is None:
+            raise HTTPException(404, "observation not found")
+        if o.origin != "upload":
+            raise HTTPException(409, "only photos and sounds uploaded here can be deleted this way")
+        if o.status in ("queued", "processing"):
+            raise HTTPException(409, "this is being analysed; wait for it to finish")
+    visits.delete_record(obs_id)
+    db.audit("observation_deleted", user=p.name, target=obs_id)
+    return dict(deleted=obs_id)
 
 
 @app.get("/api/observations", tags=["observations"])
@@ -383,7 +465,7 @@ def _media_view(m, p: Principal) -> dict:
     dv = m.derived or {}
     if m.kind == "image":
         d.update(display=f"/api/media/{m.id}/display" if dv.get("display") else None,
-                 boxes=f"/api/media/{m.id}/boxes" if dv.get("boxes") else None, exif=dv.get("exif"),
+                 boxes=f"/api/media/{m.id}/boxes" if dv.get("boxes") else None, outlined=bool(dv.get("outlined")), exif=dv.get("exif"),
                  privacy=dv.get("privacy"), detector=dv.get("detector"), detector_threshold=dv.get("detector_threshold"),
                  biological_activity=dv.get("biological_activity"), bio_threshold=dv.get("bio_threshold"),
                  people=len(dv.get("people") or []), vehicles=dv.get("vehicles"))
@@ -419,6 +501,7 @@ def get_observation(obs_id: str, p: Principal = Depends(require("viewer"))):
         ann = s.scalars(select(db.Annotation).where(db.Annotation.observation_id == obs_id)).all()
         last_run = (o.summary or {}).get("run_id")
         summ = json.loads(json.dumps(o.summary or {}, default=str))
+        summ.pop("place", None)  # shown as observation.place, generalised for a threatened species
         if not p.has("admin") and o.sensitive:
             eco = summ.get("ecology") or {}
             for k in ("plausibility",):
@@ -599,7 +682,12 @@ def species_detail(taxon_id: int, p: Principal = Depends(require("viewer"))):
 
 # ------------------------------------------------------------------------------------------------------------- map
 @app.get("/api/map/observations", tags=["map"])
-def map_observations(decision: str | None = None, taxon_id: int | None = None, p: Principal = Depends(require("viewer"))):
+def map_observations(decision: str | None = None, taxon_id: int | None = None,
+                     safe: bool = Query(True, description="Safe locations: threatened species only on the 0.2-degree grid, whatever the caller's role"),
+                     p: Principal = Depends(require("viewer"))):
+    """Analysed observations with a place. `safe` is on by default and is applied here, on the server: the exact
+    position of a sensitive species is then not in the response at all, also not for an admin or for this computer.
+    With safe=0 the caller's role decides, as on every other route."""
     with db.session() as s:
         st = select(db.Observation).where(db.Observation.lat_public.is_not(None), db.Observation.status == "done")
         if decision:
@@ -607,16 +695,43 @@ def map_observations(decision: str | None = None, taxon_id: int | None = None, p
         if taxon_id:
             st = st.where(db.Observation.decision_taxon_id == taxon_id)
         sp = _species_map(s)
+        obs = s.scalars(st.limit(5000)).all()
+        thumbs: dict = {}
+        for m in s.scalars(select(db.MediaFile).join(db.Observation, db.Observation.id == db.MediaFile.observation_id)
+                           .where(db.MediaFile.kind == "image", db.Observation.lat_public.is_not(None))).all():
+            if (m.derived or {}).get("display"):
+                thumbs.setdefault(m.observation_id, f"/api/media/{m.id}/display")
         feats = []
-        for o in s.scalars(st.limit(5000)).all():
-            c = _coords(o, p)
+        for o in obs:
+            c = _coords(o, _PUBLIC if safe else p)
             t = sp.get(o.decision_taxon_id)
             feats.append(dict(type="Feature", geometry=dict(type="Point", coordinates=[c["lon"], c["lat"]]),
                               properties=dict(id=o.id, decision=o.decision, species=t.scientific_name if t else None,
                                               common=t.common_name if t else None, priority=o.priority,
                                               cluster_id=o.cluster_id, precision=c["precision"],
-                                              habitat_zone=o.habitat_zone)))
-    return _clean(dict(type="FeatureCollection", features=feats))
+                                              habitat_zone=o.habitat_zone, taxon_id=o.decision_taxon_id,
+                                              confidence=o.decision_confidence, sensitive=bool(o.sensitive),
+                                              approximate=c["precision"] != "exact", has_audio=o.has_audio,
+                                              thumb=thumbs.get(o.id))))
+    return _clean(dict(type="FeatureCollection", features=feats, safe=safe, grid_deg=0.2,
+                       approximate=sum(f["properties"]["approximate"] for f in feats)))
+
+
+# Terrain for the 3D map without internet: height tiles saved by scripts/save_terrain.py into $ECHOES_STORE/terrain
+@app.get("/api/map/terrain", tags=["map"])
+def terrain_status(p: Principal = Depends(require("viewer"))):
+    f = TERRAIN / "pack.json"
+    if not f.exists():
+        return dict(available=False, hint="Run: python scripts/save_terrain.py (once, with internet; about 28 MB)")
+    return dict(json.loads(f.read_text(encoding="utf8")), available=True)
+
+
+@app.get("/api/map/terrain/{z}/{x}/{y}.png", tags=["map"])
+def terrain_tile(z: int, x: int, y: int, p: Principal = Depends(require("viewer"))):
+    f = TERRAIN / str(z) / str(x) / f"{y}.png"
+    if not f.exists():
+        raise HTTPException(404, "this terrain tile is not saved")
+    return FileResponse(f, media_type="image/png", headers={"Cache-Control": "max-age=86400"})
 
 
 _suit_cache: dict = {}
@@ -768,6 +883,28 @@ def _cluster_view(c) -> dict:
                 updated=c.updated.isoformat() if c.updated else None)
 
 
+def _still_grouped(s, ids: list) -> dict:
+    """{group id: how many of its records are still unfamiliar}: a record that got a name later has left the group"""
+    return dict(s.execute(select(db.Observation.cluster_id, func.count()).where(
+        db.Observation.cluster_id.in_(ids), db.Observation.decision == UNFAMILIAR).group_by(db.Observation.cluster_id)).all())
+
+
+def _cluster_samples(s, ids: list, n: int = 4) -> dict:
+    """{group id: up to n small pictures of its most typical records, one picture of each record}"""
+    rows = s.execute(select(db.ClusterMember.cluster_id, db.ClusterMember.observation_id, db.MediaFile.id, db.MediaFile.derived)
+                     .join(db.Observation, db.Observation.id == db.ClusterMember.observation_id)
+                     .join(db.MediaFile, db.MediaFile.observation_id == db.ClusterMember.observation_id)
+                     .where(db.ClusterMember.cluster_id.in_(ids), db.MediaFile.kind == "image",
+                            db.Observation.cluster_id == db.ClusterMember.cluster_id, db.Observation.decision == UNFAMILIAR)
+                     .order_by(db.ClusterMember.probability.desc())).all()
+    out: dict = {}
+    for cid, oid, mid, derived in rows:
+        got = out.setdefault(cid, {})
+        if (derived or {}).get("display") and len(got) < n:
+            got.setdefault(oid, f"/api/media/{mid}/display")
+    return {k: list(v.values()) for k, v in out.items()}
+
+
 @app.get("/api/clusters", tags=["discovery"])
 def clusters(modality: str | None = None, status: str = "active", p: Principal = Depends(require("viewer"))):
     with db.session() as s:
@@ -775,7 +912,9 @@ def clusters(modality: str | None = None, status: str = "active", p: Principal =
         if modality:
             st = st.where(db.Cluster.modality == modality)
         rows = s.scalars(st.order_by(db.Cluster.priority.desc())).all()
-        out = [_cluster_view(c) for c in rows]
+        ids = [c.id for c in rows]
+        pics, now = _cluster_samples(s, ids), _still_grouped(s, ids)
+        out = [dict(_cluster_view(c), samples=pics.get(c.id, []), still=now.get(c.id, 0)) for c in rows]
         pts = []
         for o in s.scalars(select(db.Observation).where(db.Observation.decision == UNFAMILIAR)).all():
             for m in ("image", "audio"):
@@ -1137,6 +1276,18 @@ from .live import router as _live_router  # noqa: E402
 
 app.include_router(_live_router)
 
+# ------------------------------------------------------------------- Center Hub: phones as cameras
+from .hub import HUB as _HUB  # noqa: E402
+from .hub import router as _hub_router  # noqa: E402
+
+app.include_router(_hub_router)
+
+
+@app.on_event("shutdown")
+def _close_hub():
+    _HUB.close()
+
+
 # Ghost Lens (PS2 bonus mission): read-only routes over data/ghost_out, no heavy models
 from .ghost import router as _ghost_router  # noqa: E402
 
@@ -1144,4 +1295,4 @@ app.include_router(_ghost_router)
 
 # ---------------------------------------------------------------------------------------------------------- frontend
 if FRONTEND.exists():
-    app.mount("/", StaticFiles(directory=str(FRONTEND), html=True), name="frontend")
+    app.mount("/", Pages(directory=str(FRONTEND), html=True), name="frontend")

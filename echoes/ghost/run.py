@@ -16,7 +16,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from . import autopsy, calls, clean, contracts as C, detection, evaluate, features, occupancy, planner, report, twins
+from . import autopsy, calls, clean, contracts as C, detection, evaluate, features, model, occupancy, planner, report, twins
 
 
 def _write_json(obj, path: Path):
@@ -101,6 +101,11 @@ def run_pipeline(out_dir: Path = C.OUT_DIR, data_dir: Path = C.DATA_DIR, n_boot:
     hist.to_csv(C.out("histories.csv", out_dir), index=False)
     _write_json(occupancy.priors_report(pri, truth, info["pairs"]), C.out("priors_report.json", out_dir))
     d(f"16 stories x {len(hist):,} site-species, {n_boot} bootstrap refits")
+
+    d = step("model")
+    gm = model.GhostModel.from_fit(info["models"], visits, site_wave, truth, species)
+    gm.save(C.out("model.json", out_dir))
+    d(f"saved: {len(gm.refits)} refits, answers new sites without retraining")
 
     d = step("evaluate")
     metrics, cv_post, cv_hist = evaluate.cross_validate(visits, site_wave, truth, species, seed=seed)

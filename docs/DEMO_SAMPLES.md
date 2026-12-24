@@ -1,15 +1,16 @@
 # Demo samples (2026-12-20)
 
+These results are from 20 December. The photo model was extended to 92 species on 23 and 24 December, so names and
+percentages can differ a little today (section 17 of `COMPLETION_REPORT.md`).
+
 Real held-out records run through the live analysis path (`POST /api/observations`, the same path as the upload box)
 with the extended vision model `v20261220-080520` (83 species), novelty policy `v20261220-081638` and the fusion model
 `v20261220-085529` switched on for the demo. Each record is the first of its kind by observation id, so none was picked
 by its result. The one exception is the second photo + sound record, run because the first one used only its sound
 (see row 6). Every result below is the actual output, wrong ones included.
 
-**How to run one:** open **8 Live camera** → *Upload a video, photos or a sound recording* → choose the file(s) listed
-(photo and sound together for rows 6–7) → **Analyse**. These files were already analysed once, so the box says
-*"These files were already analysed"*: click **Analyse again anyway**. To see a stored result without re-running, paste
-the observation id into the search box at the top, or open `http://127.0.0.1:8000/#/obs/<id>`.
+**How to run one:** open **Identify** and drop the file(s) listed (photo and sound together for rows 6–7). They are
+analysed from scratch each time. To see a stored result without re-running, open `http://127.0.0.1:8000/#/obs/<id>`.
 
 Files are under `C:\Users\sanja\echoes-store\raw\`.
 

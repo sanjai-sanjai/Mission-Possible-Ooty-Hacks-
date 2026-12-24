@@ -29,6 +29,7 @@ from .reasoning import EcologicalAgent, FusionAgent, NoveltyAgent, final_decisio
 from .visual import VisualAgent
 
 ARTEFACTS = STORE / "artefacts"
+MAYBE_SAME_KIND, MAYBE_OTHER_KIND = 0.5, 0.85  # certainty the species model needs before a weak find counts as an animal
 _pool = ThreadPoolExecutor(4, thread_name_prefix="orch")
 
 
@@ -37,6 +38,54 @@ def _lineage(tid):
 
     lin = tx.lineage(int(tid)) if tid is not None else {}
     return dict(taxon_id=tid, name=lin.get("species") or lin.get("genus"), common=lin.get("common"))
+
+
+def backs_up(decision: dict, finder_kind: str | None) -> bool:
+    """Does the species model support a weak find ("maybe")? It must name a known species. When the finder and the
+    species agree on bird or mammal, ordinary certainty is enough; when they do not, it must be very sure."""
+    from ..ml.vision.scene import broad_kind
+
+    if decision["category"] != KNOWN:
+        return False
+    agree = finder_kind is not None and broad_kind(decision["taxon_id"]) == finder_kind
+    return decision["confidence"] >= (MAYBE_SAME_KIND if agree else MAYBE_OTHER_KIND)
+
+
+SURE_BESIDE = 0.9  # measured on held-out photos: at this certainty a withheld name was right in 97 of 100 (known species)
+
+
+def no_surprises(decisions: list[dict], shaky: list[bool]) -> list[dict]:
+    """shaky: a weak find, seen only squeezed between other animals (scene.crowded). It is counted, but it cannot bring in a
+    species of its own: it keeps a firm name only when that species was also named on an animal that was found clearly."""
+    clear = {d["taxon_id"] for d, s in zip(decisions, shaky) if not s and d["category"] == KNOWN}
+    for d, s in zip(decisions, shaky):
+        if s and d["category"] == KNOWN and d["taxon_id"] not in clear:
+            d["category"] = AMBIGUOUS
+            d["reasons"] = ["found weakly between other animals, and no other animal here has this name: it may be parts of two animals"]
+    return decisions
+
+
+def by_company(decisions: list[dict]) -> list[dict]:
+    """Animals of one picture or video. A name that was held back (poor view, unusual look) is given after all when the
+    species model is at least 90% sure of it AND the same species was firmly named on another animal beside it. Certainty
+    alone is not enough: one in five photos of species the model has never seen also gets a sure name. Doubt between
+    sister species (savanna or forest elephant) does not count against the one that was firmly named here."""
+    genus = lambda t: str(t.get("name") or "").split(" ")[0]
+    firm = {}
+    for d in decisions:
+        if d["category"] == KNOWN:
+            firm[d["taxon_id"]] = genus((d.get("top") or [{}])[0])
+    for d in decisions:
+        if d["category"] not in (UNFAMILIAR, AMBIGUOUS) or d["taxon_id"] not in firm or d["confidence"] is None:
+            continue
+        sure, g = d["confidence"], firm[d["taxon_id"]]
+        if g and sure >= 0.5 and sum(v == g for v in firm.values()) == 1:
+            sure = max(sure, sum(t["probability"] for t in d.get("top") or [] if genus(t) == g))
+        if sure >= SURE_BESIDE:
+            d["reasons"] = [f"named with the help of the same species beside it (species model {d['confidence']:.0%} sure); "
+                            f"on its own it was held back: {(d.get('reasons') or ['no reason recorded'])[0]}"]
+            d["category"], d["by_company"] = KNOWN, True
+    return decisions
 
 
 class Orchestrator:
@@ -79,6 +128,8 @@ class Orchestrator:
     def image_decision(self, out: dict, k: int = 0) -> dict:
         """Open-set decision for every region of one analysed image (visual agent output); stores them in
         out["region_results"] and returns the image-level decision (most confident non-noise region)."""
+        from ..ml.vision.scene import crowded, part_of
+
         T = out["temperature"]
         P = softmax(out["logits"], T)
         regions = []
@@ -86,20 +137,36 @@ class Orchestrator:
             pc = self.visual.p_correct(out, float(P[r_i].max()))
             bio = out["biological_activity"] if r_i == 0 else reg["detector_score"]
             rn = self.novelty.score("image", out["logits"][r_i], out["emb"][r_i], T, bio=None, p_correct=pc)[0]
-            # empty-frame check (camera-trap activity model) applies to the whole frame when no animal was detected
-            if (r_i == 0 and bio is not None and out["bio_threshold"] is not None and bio < out["bio_threshold"]
-                    and not out["animals"]):
-                rn["category"] = NOISE
-                rn["reasons"] = [f"image biological activity {bio:.2f} below the fitted threshold "
-                                 f"{out['bio_threshold']:.2f} and no animal detected: likely an empty or false-trigger frame"]
             from ..ml.vision.model import VisionModel
 
             tax = VisionModel.get().taxonomy(out["hier"], r_i)
             rn.update(top=top_k(P[r_i], out["labels"]), p_correct=pc, region=r_i, kind=reg["kind"], bbox=reg["bbox"],
                       detector_score=reg["detector_score"], detector_label=reg["detector_label"], taxonomy=tax,
                       biological_activity=bio, taxon_id=int(out["labels"].taxa[int(P[r_i].argmax())]), image_index=k,
-                      modality="image")
+                      modality="image", outline=reg.get("outline"))
             regions.append(rn)
+        finds = [g.get("find") or {} for g in out["regions"][1:]]  # the first is the picture as a whole
+        no_surprises(regions[1:], [g["kind"] == "maybe_animal" and crowded(g.get("find") or {}, finds) for g in out["regions"][1:]])
+        by_company(regions[1:])
+        judged, regions = regions, []
+        sure = [(r, g) for r, g in zip(judged, out["regions"]) if g["kind"] == "animal_detection"]
+        for rn, reg in zip(judged, out["regions"]):
+            if reg["kind"] == "maybe_animal":
+                if not backs_up(rn, reg.get("finder_kind")):
+                    continue  # a weak find the species model does not support is not an animal
+                if part_of(reg["find"], *([g["find"] for r, g in sure if (r["taxon_id"] == rn["taxon_id"]) == alike] for alike in (True, False))):
+                    continue  # and on an animal of the same species it is a part of that one
+                sure.append((rn, reg))
+                rn["kind"] = "animal_detection"
+                out["animals"].append(dict(bbox=reg["bbox"], score=reg["detector_score"], group="animal", label=reg["detector_label"]))
+                out["animal_count"] = int(out.get("animal_count") or 0) + 1
+            regions.append(rn)
+        # empty-frame check (camera-trap activity model) applies to the whole frame when no animal was detected
+        whole, bio = regions[0], out["biological_activity"]
+        if bio is not None and out["bio_threshold"] is not None and bio < out["bio_threshold"] and not out["animals"]:
+            whole["category"] = NOISE
+            whole["reasons"] = [f"image biological activity {bio:.2f} below the fitted threshold "
+                                f"{out['bio_threshold']:.2f} and no animal detected: likely an empty or false-trigger frame"]
         out["region_results"] = regions
         # the image-level decision: the most confident non-noise region (whole frame or an animal crop)
         cand = [r for r in regions if r["category"] != NOISE] or regions
@@ -143,6 +210,9 @@ class Orchestrator:
         V, best_v = None, None
         for k, out in Vs:
             b = self.image_decision(out, k)
+            from ..services.media import outline_picture
+
+            out["outlined"] = outline_picture(out)
             if best_v is None or (b["category"] == KNOWN, b["confidence"]) > (best_v["category"] == KNOWN, best_v["confidence"]):
                 best_v, V = b, out
         if best_v is not None:
@@ -326,7 +396,8 @@ class Orchestrator:
                                       phash=out["phash"], privacy=out["privacy"], detector=out["detector_version"],
                                       detector_threshold=out["detector_threshold"], bio_threshold=out["bio_threshold"],
                                       biological_activity=out["biological_activity"], people=out["people"],
-                                      vehicles=out["vehicles"], animal_count=out.get("animal_count"))
+                                      vehicles=out["vehicles"], animal_count=out.get("animal_count"),
+                                      outlined=out.get("outlined", False))
                 for r in out["region_results"]:
                     s.add(db.Detection(observation_id=obs_id, media_id=images[k].id, bbox=r["bbox"],
                                        detector_label=r["detector_label"] or r["kind"], detector_score=r["detector_score"],

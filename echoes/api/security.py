@@ -4,7 +4,7 @@ Keys come only from the environment (or the git-ignored .env written by `make se
 ECHOES_RESEARCHER_KEY, ECHOES_VIEWER_KEY. They are compared as SHA-256 digests in constant time and never logged or
 returned. Anonymous read access (viewer) is allowed when ECHOES_PUBLIC_READ=1 (the local default); every write
 endpoint needs a researcher or admin key, except in local single-user mode (see open_access), which applies only to
-requests from this computer.
+requests from this computer. The dashboard never asks for a key; keys are for programs on other computers.
 """
 from __future__ import annotations
 
@@ -50,9 +50,16 @@ def short_keys() -> list[str]:
 def open_access() -> bool:
     """Local single-user mode (the default): every request from this computer (a loopback address) gets full access,
     so the dashboard on the laptop does not ask for a key. Requests from any other address must present a valid key
-    and get that key's role. Set ECHOES_OPEN_ACCESS=0 to require keys from this computer too (the Docker image and
-    docker-compose do; so should any set-up that puts a proxy on the same machine in front of the server)."""
-    return os.environ.get("ECHOES_OPEN_ACCESS", "1") == "1"
+    and get that key's role. Set ECHOES_OPEN_ACCESS=0 to require keys from this computer too (the Docker image does;
+    so should any set-up that puts a proxy on the same machine in front of the server)."""
+    return os.environ.get("ECHOES_OPEN_ACCESS", "1") in ("1", "all")
+
+
+def open_to_all() -> bool:
+    """ECHOES_OPEN_ACCESS=all gives full access whatever the address. It is for docker-compose: there the port is
+    published on 127.0.0.1 only, so every request does come from this computer, but Docker hides the address it came
+    from. Never use it when the port can be reached from other computers."""
+    return os.environ.get("ECHOES_OPEN_ACCESS", "1") == "all"
 
 
 def from_this_computer(request: Request) -> bool:
@@ -74,7 +81,7 @@ class Principal:
 
 
 def principal(request: Request) -> Principal:
-    if open_access() and from_this_computer(request):
+    if open_to_all() or (open_access() and from_this_computer(request)):
         return Principal("admin", "local")
     k = request.headers.get("x-api-key")
     if k:

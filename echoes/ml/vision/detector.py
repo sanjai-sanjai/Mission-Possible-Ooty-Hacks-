@@ -119,11 +119,9 @@ class MegaDetector:
             from ..audio.perch import ModelUnavailable
 
             raise ModelUnavailable(f"MegaDetector ONNX missing at {MD_FILE}; run scripts/export_megadetector.py")
-        import onnxruntime as ort
+        from ..onnx_session import session
 
-        so = ort.SessionOptions()
-        so.intra_op_num_threads = int(os.environ.get("ECHOES_TORCH_THREADS", max(1, (os.cpu_count() or 4) - 2)))
-        self.sess = ort.InferenceSession(str(MD_FILE), so, providers=["CPUExecutionProvider"])
+        self.sess = session(MD_FILE)
         card = MD_FILE.with_suffix(".json")
         sha = json.loads(card.read_text(encoding="utf8")).get("sha256", "")[:12] if card.exists() else "unknown"
         self.version = f"megadetector-v6-{MD_NAME}-onnx-{sha}"

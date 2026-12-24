@@ -1,0 +1,17 @@
+{
+ "id": "ext-2026-12-23",
+ "approved": "requested by the project owner on 2026-12-23: name every species in three uploaded videos (savanna scenes). The four species not in the videos are look-alikes or usual companions of those that are, so that a cheetah is not named a leopard",
+ "note": "Second extension of the vision species model, same method as extension_species.json. Photos: iNaturalist research-grade, not captive, licence allow-list, at most per_user_cap photos per observer. The owner's videos are never used for training.",
+ "photos_per_species": 200,
+ "species": [
+  {"name": "Aepyceros melampus", "taxon_id": 42278, "place": "global", "dangerous": false},
+  {"name": "Equus quagga", "taxon_id": 43335, "place": "global", "dangerous": false},
+  {"name": "Antidorcas marsupialis", "taxon_id": 42283, "place": "global", "dangerous": false},
+  {"name": "Struthio camelus", "taxon_id": 20526, "place": "global", "dangerous": false},
+  {"name": "Ardea ibis", "taxon_id": 411086, "place": "global", "dangerous": false},
+  {"name": "Panthera leo", "taxon_id": 41964, "place": "global", "dangerous": true},
+  {"name": "Acinonyx jubatus", "taxon_id": 41955, "place": "global", "dangerous": true},
+  {"name": "Connochaetes taurinus", "taxon_id": 42280, "place": "global", "dangerous": false},
+  {"name": "Syncerus caffer", "taxon_id": 42405, "place": "global", "dangerous": true}
+ ]
+}

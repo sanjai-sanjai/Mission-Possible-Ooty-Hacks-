@@ -26,6 +26,7 @@ Direct commands: `python -m echoes.ghost.run [--fast] [--boot N] [--budget N] [-
 - `--fast` uses 5 bootstrap refits instead of 30, for a quick look.
 - The inputs are the six mission CSVs in `data/ghost_population/`.
 - The outputs go to `data/ghost_out/`, which git ignores; one command rebuilds them.
+- The trained model itself is `data/ghost_out/model.json`. `python -m echoes.ghost.model` trains and saves only that file and checks it gives the published results; `--test` hides CAL sites and asks the saved model about them as new files. The **Try new data** box (`#/ghost/try`) uses it. New data is never stored.
 
 ## The eight steps
 
@@ -64,13 +65,17 @@ A **hidden loss** is a real loss whose naive pattern is "seen early and late": t
 | `GET /api/ghost/autopsy?region=&species_id=` | The 30 trend autopsies |
 | `GET /api/ghost/posterior?site_id=…` / `histories?…` | Per-wave chances / 16-story posteriors (a filter is required) |
 | `GET /api/ghost/site/{site_id}` | Everything for one site. For CAL sites it adds the held-out answer and the true story. |
+| `GET /api/ghost/model` | What the saved model learned from, its species and typical values |
+| `POST /api/ghost/predict` | A fresh answer for one species at one new site (JSON: species, region, four rounds of 12 visits) |
+| `POST /api/ghost/predict-files` | Fresh answers for new sites from four CSVs or one .zip (up to 300 sites, no answers needed; needs the researcher role) |
+| `GET /api/ghost/example-files` | A .zip with two mission sites, to show the file layout |
 | `GET /api/ghost/twins` · `metrics` · `plan?budget=N` | Twins, cross-validated quality, the field-check plan (re-planned for any budget) |
 
 The API only reads files, so it loads no heavy models. Set `ECHOES_GHOST_OUT` to serve another output folder.
 
 ## Tests
 
-`tests/test_ghost.py` has 16 tests, run with `python -m pytest tests/test_ghost.py`. They check:
+Run `python -m pytest tests/test_ghost.py tests/test_ghost_model.py`. `tests/test_ghost.py` checks:
 - every cleaning rule fires, and every consistency check passes
 - the 20/20 split per region
 - switched-off recorders are never evidence
@@ -83,7 +88,12 @@ The API only reads files, so it loads no heavy models. Set `ECHOES_GHOST_OUT` to
 - that the model beats naive counting on held-out CAL
 - every API route
 
-The whole ECHOES suite has 92 tests, and all pass. The results page generator is tested too.
+`tests/test_ghost_model.py` checks the saved model and new data:
+- the saved model gives exactly the pipeline's answers, and its file holds no site data
+- sites hidden from training, given as uploaded files, are answered better than by counting
+- the tap-in form and the uploads: right answers, plain messages for bad input, nothing stored
+
+The results page generator is tested too. To run the whole ECHOES suite: `python -m pytest`.
 
 ## Screenshots and the work report
 

@@ -94,7 +94,19 @@ class BioCLIP:
         with self.torch.inference_mode():
             return self.finish(self.penultimate(x))
 
+    def drop_text(self):
+        """Free the text half (about half a gigabyte). Only training writes prompts; the running app never does."""
+        for name in ("transformer", "token_embedding", "ln_final", "text_projection", "positional_embedding"):
+            if getattr(self.model, name, None) is not None:
+                setattr(self.model, name, None)
+        self.tokenizer = None
+        with self.torch.no_grad():  # both halves were loaded into one buffer, which is freed once nothing points into it
+            for p in self.visual.parameters():
+                p.data = p.data.clone()
+
     def encode_text(self, texts: list[str]):
+        if self.tokenizer is None:
+            raise ModelUnavailable("the text half of BioCLIP 2 was released to save memory (drop_text)")
         with self.torch.inference_mode():
             tok = self.tokenizer(texts).to(self.device)
             return self.model.encode_text(tok)

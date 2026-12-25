@@ -2,6 +2,8 @@
 correction is stored with an audit entry, only an admin can approve it, and the training gate refuses corrections it
 cannot use safely (not approved, evaluation-split records, no image embedding) with a stated reason instead of
 training on them silently. No model is trained here."""
+import pytest
+
 from conftest import ADMIN, RESEARCHER
 
 
@@ -115,28 +117,44 @@ def test_learning_gate_blocks_promotion_and_rollback_works(tmp_path, monkeypatch
     assert registry.champion("vision-species") == "v-base"
 
 
-def test_training_gate_refuses_uploads_that_copy_evaluation_photos(client, tmp_path):
+@pytest.mark.parametrize("dataset", ["real", "small", "missing"])
+def test_training_gate_refuses_uploads_that_copy_evaluation_photos(client, tmp_path, monkeypatch, dataset):
     """An upload whose photo is a held-out test photo must never reach training (it would inflate the test split that
     decides promotion); an upload with a photo that is not in the dataset is accepted. The embeddings stored here are
-    placeholders for the gate logic only: no model is trained or evaluated in this test."""
+    placeholders for the gate logic only: no model is trained or evaluated in this test. It runs on the real dataset
+    where there is one, and everywhere on a dataset of one photo. Without a dataset no photo is accepted."""
     import hashlib
 
     import numpy as np
+    import pandas as pd
     from PIL import Image
 
     from echoes import db
-    from echoes.ml.data import observations
+    from echoes.config import PROCESSED
+    from echoes.ml import data as D
 
-    df = observations()
+    rng = np.random.default_rng(1)
+    if dataset == "real":
+        if not (PROCESSED / "observations.parquet").exists():
+            pytest.skip("the dataset is not on this computer")
+        df = D.observations()
+    else:
+        held = tmp_path / "held-out.png"
+        Image.fromarray((rng.random((96, 128, 3)) * 255).astype(np.uint8)).save(held)
+        df = pd.DataFrame([dict(split="test", photo_path=str(held), photo_id=1, taxon_id=43697)])
+        monkeypatch.setattr(D, "observations", lambda: df)
     test_photo = df[(df.split == "test") & df.photo_path.notna()].iloc[0]
     copy_bytes = open(test_photo.photo_path, "rb").read()
-    rng = np.random.default_rng(1)
+    if dataset == "missing":
+        def gone():
+            raise FileNotFoundError("observations.parquet")
+        monkeypatch.setattr(D, "observations", gone)
     own = tmp_path / "own.png"
     Image.fromarray((rng.random((96, 128, 3)) * 255).astype(np.uint8)).save(own)  # not a dataset photo
     ids = {}
     with db.session() as s:
         for name, path, data in (("copy", test_photo.photo_path, copy_bytes), ("own", str(own), own.read_bytes())):
-            oid = f"obs-gate-{name}-0001"
+            oid = f"obs-gate-{dataset}-{name}-0001"
             ids[name] = oid
             s.add(db.Observation(id=oid, source="upload", origin="upload", status="done", has_image=True))
             s.flush()
@@ -150,6 +168,9 @@ def test_training_gate_refuses_uploads_that_copy_evaluation_photos(client, tmp_p
                                  "taxon_id": str(int(test_photo.taxon_id))}, headers=RESEARCHER).json()["id"]
         assert client.post(f"/api/annotations/{aids[name]}/approve", headers=ADMIN).status_code == 200
     use, why = _reasons()
+    if dataset == "missing":
+        assert not use and all(why[a].startswith("the dataset evaluation photos are not on this computer") for a in aids.values())
+        return
     assert aids["copy"] not in use and why[aids["copy"]].startswith("the photo is a copy of a dataset evaluation photo")
     assert aids["own"] in use
 

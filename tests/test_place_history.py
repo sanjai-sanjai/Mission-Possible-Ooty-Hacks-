@@ -99,6 +99,16 @@ def test_exact_place_of_a_threatened_species_stays_private(client, here):
         client.put("/api/settings", json={"dangerous_taxa": []}, headers=RESEARCHER)
 
 
+def test_a_species_without_a_record_is_treated_as_threatened(monkeypatch):
+    """Missing data must never make an exact place public."""
+    from echoes.ml.datasets import taxonomy as tx
+
+    assert tx.is_sensitive(TIGER["taxon_id"]) and not tx.is_sensitive(PEAFOWL["taxon_id"])
+    monkeypatch.setattr(tx, "taxa", dict)
+    assert tx.is_sensitive(TIGER["taxon_id"]) and not tx.is_threatened(TIGER["taxon_id"])
+    assert not tx.is_sensitive(None) and not tx.is_sensitive(0)
+
+
 # ------------------------------------------------------------------------------------------------- videos
 @pytest.mark.parametrize("source,given,used", [("upload", "device", False), ("upload", "manual", True), ("live", "device", True)])
 def test_habitat_check_uses_only_the_place_of_the_animal(here, monkeypatch, source, given, used):

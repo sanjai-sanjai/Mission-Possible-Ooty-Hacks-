@@ -251,6 +251,9 @@ def fetch_taxa(ids: list[int]) -> Path:
                 observations_count=t.get("observations_count"), wikipedia_url=t.get("wikipedia_url"),
                 default_photo=(t.get("default_photo") or {}).get("medium_url"))
     out.write_text(json.dumps(have, indent=1), encoding="utf8")
+    from .taxonomy import save_copy
+
+    save_copy(have)
     log(f"iNat taxa: {len(have)} records")
     return out
 

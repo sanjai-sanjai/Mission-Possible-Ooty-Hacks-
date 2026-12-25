@@ -14,7 +14,7 @@ COPY alembic.ini ./
 COPY data/manifests ./data/manifests
 COPY data/splits ./data/splits
 # read at run time: species fact sheets (Species info tab) and the limitations list served by the API
-COPY data/species_info.json data/species_info_overrides.json ./data/
+COPY data/species_info.json data/species_info_overrides.json data/taxonomy.json ./data/
 COPY docs/limitations.json ./docs/
 RUN useradd -m -u 10001 echoes && chown -R echoes /app
 USER echoes

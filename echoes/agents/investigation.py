@@ -49,7 +49,7 @@ class InvestigationAgent(Agent):
                     reasons.append("known species recorded outside its documented occurrence records (range anomaly)")
                 from ..ml.datasets import taxonomy as tx
 
-                if tx.is_sensitive(species_tid):
+                if tx.is_threatened(species_tid):
                     cons = 1.0
                     reasons.append(f"species is threatened or near-threatened (IUCN {tx.iucn(species_tid)})")
         f["ecological_unusualness"] = eu

@@ -122,7 +122,7 @@ class ContinuousLearningAgent(Agent):
         An upload can be a copy of a dataset photo (the demo samples are held-out test photos uploaded through the
         upload box). Training on such a photo would leak it into the challenger and inflate the unchanged test split
         that decides promotion, so uploads whose photo matches an evaluation-split photo (same SHA-256, or perceptual
-        hash within 4 bits) are refused."""
+        hash within 4 bits) are refused. Without the dataset that check is impossible, and every photo is refused."""
         use, skipped = [], []
         ev = None
         with db.session() as s:
@@ -138,14 +138,23 @@ class ContinuousLearningAgent(Agent):
                     skipped.append(dict(id=a.id, reason=f"only photo uploads are used for training (this is a {origin})"))
                 elif a.taxon_id is None:
                     skipped.append(dict(id=a.id, reason="no taxon"))
-                elif (ev := ev or evaluation_photo_index()) and _is_evaluation_copy(s, a.observation_id, ev):
-                    skipped.append(dict(id=a.id, reason="the photo is a copy of a dataset evaluation photo "
-                                                         "(validation, test, unknown-species or cross-region); kept out of training"))
                 else:
                     e = s.scalars(select(db.Embedding).where(db.Embedding.observation_id == a.observation_id,
                                                              db.Embedding.space == "image-champion")).first()
                     if e is None:
                         skipped.append(dict(id=a.id, reason="no image embedding (audio-only retraining not implemented)"))
+                        continue
+                    if ev is None:
+                        try:
+                            ev = evaluation_photo_index()
+                        except FileNotFoundError:
+                            ev = {}
+                    if not (ev.get("sha256") or ev.get("phash")):
+                        skipped.append(dict(id=a.id, reason="the dataset evaluation photos are not on this computer, so a copy of "
+                                                             "one cannot be ruled out; kept out of training"))
+                    elif _is_evaluation_copy(s, a.observation_id, ev):
+                        skipped.append(dict(id=a.id, reason="the photo is a copy of a dataset evaluation photo "
+                                                             "(validation, test, unknown-species or cross-region); kept out of training"))
                     else:
                         use.append(dict(id=a.id, taxon_id=int(a.taxon_id), emb=db.from_blob(e.vector)))
         return use, skipped

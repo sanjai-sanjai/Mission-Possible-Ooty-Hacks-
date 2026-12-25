@@ -2,7 +2,7 @@
 
 <img src="docs/assets/banner.webp" alt="ECHOES, Beyond the Canopy: AI that watches and listens to the forest, names each animal, and says so when it is not sure" width="100%" />
 
-<br />
+<br /><br />
 
 <img src="https://img.shields.io/badge/Python-3.10-17503f?style=flat-square&logo=python&logoColor=white" alt="Python 3.10" />
 <img src="https://img.shields.io/badge/FastAPI-17503f?style=flat-square&logo=fastapi&logoColor=white" alt="FastAPI" />
@@ -11,13 +11,17 @@
 <img src="https://img.shields.io/badge/Three.js-17503f?style=flat-square&logo=threedotjs&logoColor=white" alt="Three.js" />
 <img src="https://img.shields.io/badge/tests-224-5746c6?style=flat-square" alt="224 tests" />
 
-**[What it does](#what-it-does)** &nbsp;·&nbsp; **[Screens](#screens)** &nbsp;·&nbsp; **[How it works](#how-it-works)** &nbsp;·&nbsp; **[Ghost Lens](#ghost-lens)** &nbsp;·&nbsp; **[Results](#results)** &nbsp;·&nbsp; **[Run it](#run-it)** &nbsp;·&nbsp; **[Docs](#documentation)**
+**[What it does](#what-it-does)** &nbsp;·&nbsp; **[Counting](#several-species-in-one-picture)** &nbsp;·&nbsp; **[Unknown patterns](#unknown-patterns)** &nbsp;·&nbsp; **[Screens](#screens)** &nbsp;·&nbsp; **[How it works](#how-it-works)** &nbsp;·&nbsp; **[Ghost Lens](#ghost-lens)** &nbsp;·&nbsp; **[Results](#results)** &nbsp;·&nbsp; **[Run it](#run-it)** &nbsp;·&nbsp; **[Docs](#documentation)**
 
 </div>
 
 ## What it does
 
 ECHOES is a wildlife monitoring app for the Western Ghats. Give it a photo, a video, a sound or a live phone camera. It finds the animals, names them and counts them, all on one ordinary laptop.
+
+<img src="docs/assets/counting.webp" alt="Animation: ECHOES marks each animal in four photos one by one while the count for each species goes up, for example 3 common mynas and 4 house crows" width="100%" />
+
+When it is not sure, it says so instead of guessing.
 
 <img src="docs/assets/real-answer.webp" alt="A forest pond photo where ECHOES marked three peafowl, two chital and one animal it is not sure about, next to the four possible answers: known animal, unfamiliar animal, not sure, no animal" width="100%" />
 
@@ -30,6 +34,34 @@ It was built to answer three questions:
 | **Where should we look first?** | A 3D map, a searchable history and a field-check plan show where to start |
 
 <img src="docs/assets/numbers.png" alt="92 species named from photos, 30 species named from sounds, 91.4% of test photos named right, 76.1% of test sounds named right, 0 cloud services or LLMs used to identify" width="100%" />
+
+## Several species in one picture
+
+ECHOES marks every animal it finds, gives each species its own colour and counts each one separately: "Chital 1, Chital 2, House Crow 1". It does the same in videos and on the live camera.
+
+<img src="docs/assets/several-species.webp" alt="Six photos with a box around each animal and a count per species: 3 peafowl and 2 chital; 3 mynas and 4 crows; 3 chital and 1 crow; 1 chital and 1 sambar; 2 wild boar and 1 sambar with 3 animals left unnamed; 2 gaur with 1 not sure" width="100%" />
+
+These are real answers from 22 December, mistakes included. Across 12 group photos with 80 clearly visible animals, compared with a count made by eye (not by an expert):
+
+| Named right | Found, but not named | Named wrong | Missed |
+| :---: | :---: | :---: | :---: |
+| **49** | 14 | 3 | 14 |
+
+Packed herds and animals hidden in grass are the hardest. In a video, the count is the most animals seen at one moment, so the same animal is not counted twice.
+
+## Unknown patterns
+
+What if ECHOES meets an animal it was never taught? It does not force a name on it.
+
+<img src="docs/assets/unknown-patterns.webp" alt="Animation in five steps: a grey langur is compared with every known animal, found too different and marked unfamiliar, grouped with four similar photos, shown beside its closest known animals, and passed to an expert" width="100%" />
+
+1. **Compare** it with every animal ECHOES knows.
+2. **Refuse a name** if it is too different from all of them.
+3. **Group** the unknown photos and sounds that look or sound alike.
+4. **Show the closest known animals** as a clue.
+5. **Pass the group to an expert**, the most important first. Once an expert names it, ECHOES can be taught that animal.
+
+The five langur photos above are a real group from ECHOES, of a species it was never taught. A group is a lead to check, not proof of a new species.
 
 ## Screens
 

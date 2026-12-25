@@ -1,0 +1,36 @@
+{
+ "task": "species recognition from images",
+ "metrics": {
+  "n": 1511,
+  "top1": 0.9099933818663137,
+  "top5": 0.9794837855724685,
+  "macro_f1": 0.8894231445709306,
+  "micro_f1": 0.9099933818663137,
+  "balanced_accuracy": 0.8961477607781108
+ },
+ "data": {
+  "train": 8952,
+  "val": 1343,
+  "test": 1511,
+  "test_added_species": 250
+ },
+ "selected": "frozen_probe (extended head)",
+ "parent": "v20261220-080520",
+ "extension": "ext-2026-12-23",
+ "added_species": 9,
+ "method": "warm start from the parent's head: stage 1 new rows only, stage 2 whole head at lr 1e-4 with replay",
+ "name": "vision-species",
+ "version": "v20261223-224131",
+ "created": "2026-12-23T17:12:19Z",
+ "sha256": "2c81d17eec74460451abb5fec4b836b88f43461489bdcac3041c65e5b97df4de",
+ "hardware": {
+  "cpu": "Intel64 Family 6 Model 151 Stepping 2, GenuineIntel",
+  "cores": 8,
+  "threads": 12,
+  "ram_gb": 15.7,
+  "torch": "2.14.1+cpu",
+  "cuda": false,
+  "device": "cpu",
+  "os": "Windows-10-10.0.26300-SP0"
+ }
+}

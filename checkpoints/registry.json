@@ -858,7 +858,7 @@
   }
  },
  "vision-species": {
-  "champion": "v20261220-080520",
+  "champion": "v20261224-001231",
   "history": [
    {
     "at": "2026-12-19T17:49:56Z",
@@ -871,6 +871,18 @@
     "previous": "v20261219-225403",
     "champion": "v20261220-080520",
     "reason": "Phase 3: 67 -> 83 species, head extended from v20261219-225403 (frozen backbone); test top-1 existing 0.892 vs 0.897, added 0.912"
+   },
+   {
+    "at": "2026-12-23T17:13:01Z",
+    "previous": "v20261220-080520",
+    "champion": "v20261223-224131",
+    "reason": "adds 9 species (ext-2026-12-23); existing classes 0.898 vs 0.902, added 0.968 on held-out photos"
+   },
+   {
+    "at": "2026-12-23T18:43:18Z",
+    "previous": "v20261223-224131",
+    "champion": "v20261224-001231",
+    "reason": "African leopard photos added: leopards from Africa 81% -> 100% right on held-out photos, all classes 90.9% -> 91.4%"
    }
   ],
   "versions": {
@@ -899,7 +911,7 @@
      "micro_f1": 0.901665344964314,
      "balanced_accuracy": 0.8911690529706306
     },
-    "status": "champion",
+    "status": "retired",
     "note": "extend-vision from v20261219-225403 (+16 species, ext-2026-12-20)",
     "registered": "2026-12-20T02:35:51Z",
     "sha256": "9bd67229c60ff5968c1409572124fb86ff9f51b68ad409816a67331d2828c841"
@@ -1150,11 +1162,41 @@
     "registered": "2026-12-21T03:39:00Z",
     "sha256": "96259e51c7f9b4b989fcce04e4000153ba26aa06df5baf06f454da96200dfea7",
     "rejection": "failed its gate {'test_macro_f1_not_worse': False, 'annotation_accuracy_not_worse': True}"
+   },
+   "v20261223-224131": {
+    "version": "v20261223-224131",
+    "metrics": {
+     "n": 1511,
+     "top1": 0.9099933818663137,
+     "top5": 0.9794837855724685,
+     "macro_f1": 0.8894231445709306,
+     "micro_f1": 0.9099933818663137,
+     "balanced_accuracy": 0.8961477607781108
+    },
+    "status": "retired",
+    "note": "extend-vision from v20261220-080520 (+9 species, ext-2026-12-23)",
+    "registered": "2026-12-23T17:12:19Z",
+    "sha256": "2c81d17eec74460451abb5fec4b836b88f43461489bdcac3041c65e5b97df4de"
+   },
+   "v20261224-001231": {
+    "version": "v20261224-001231",
+    "metrics": {
+     "n": 1532,
+     "top1": 0.914490861618799,
+     "top5": 0.9797650130548303,
+     "macro_f1": 0.8916374030629781,
+     "micro_f1": 0.914490861618799,
+     "balanced_accuracy": 0.8984120920705749
+    },
+    "status": "champion",
+    "note": "extend-vision from v20261223-224131 (+0 species, ext-2026-12-24)",
+    "registered": "2026-12-23T18:43:06Z",
+    "sha256": "1897e2f6008966337b4cc26cd54290a35072ef9d31a06735501437cfe1c6ad6c"
    }
   }
  },
  "novelty": {
-  "champion": "v20261220-081638",
+  "champion": "v20261224-001319",
   "history": [
    {
     "at": "2026-12-19T18:08:14Z",
@@ -1166,6 +1208,18 @@
     "at": "2026-12-20T03:24:41Z",
     "previous": "v20261219-231959",
     "champion": "v20261220-081638",
+    "reason": "fit-open-set"
+   },
+   {
+    "at": "2026-12-23T17:14:58Z",
+    "previous": "v20261220-081638",
+    "champion": "v20261223-224435",
+    "reason": "fit-open-set"
+   },
+   {
+    "at": "2026-12-23T18:43:38Z",
+    "previous": "v20261223-224435",
+    "champion": "v20261224-001319",
     "reason": "fit-open-set"
    }
   ],
@@ -1235,30 +1289,184 @@
       "n_unknown": 207
      }
     },
-    "status": "champion",
+    "status": "retired",
     "note": "fit-open-set",
     "registered": "2026-12-20T03:24:41Z",
+    "sha256": null
+   },
+   "v20261223-224435": {
+    "version": "v20261223-224435",
+    "metrics": {
+     "image": {
+      "auroc": 0.8659643682040685,
+      "aupr": 0.6625810107597851,
+      "fpr95": 0.5746102449888641,
+      "oscr": 0.813354627313583,
+      "unknown_precision": 0.5305514157973175,
+      "unknown_recall": 0.7928730512249443,
+      "unknown_f1": 0.6357142857142857,
+      "known_rejection_rate": 0.2084712111184646,
+      "accepted_known_accuracy": 0.9715719063545151,
+      "n_known": 1511,
+      "n_unknown": 449
+     },
+     "audio": {
+      "auroc": 0.8172602528522974,
+      "aupr": 0.8068010041145816,
+      "fpr95": 0.7101449275362319,
+      "oscr": 0.6738873471065885,
+      "unknown_precision": 0.7752808988764045,
+      "unknown_recall": 0.6666666666666666,
+      "unknown_f1": 0.7168831168831169,
+      "known_rejection_rate": 0.2127659574468085,
+      "accepted_known_accuracy": 0.8513513513513513,
+      "n_known": 188,
+      "n_unknown": 207
+     }
+    },
+    "status": "retired",
+    "note": "fit-open-set",
+    "registered": "2026-12-23T17:14:58Z",
+    "sha256": null
+   },
+   "v20261224-001319": {
+    "version": "v20261224-001319",
+    "metrics": {
+     "image": {
+      "auroc": 0.8668647182308233,
+      "aupr": 0.6583755600279195,
+      "fpr95": 0.5701559020044543,
+      "oscr": 0.8169990463286559,
+      "unknown_precision": 0.5281899109792285,
+      "unknown_recall": 0.7928730512249443,
+      "unknown_f1": 0.6340160284951024,
+      "known_rejection_rate": 0.20757180156657964,
+      "accepted_known_accuracy": 0.9752883031301482,
+      "n_known": 1532,
+      "n_unknown": 449
+     },
+     "audio": {
+      "auroc": 0.8172602528522974,
+      "aupr": 0.8068010041145816,
+      "fpr95": 0.7101449275362319,
+      "oscr": 0.6738873471065885,
+      "unknown_precision": 0.7752808988764045,
+      "unknown_recall": 0.6666666666666666,
+      "unknown_f1": 0.7168831168831169,
+      "known_rejection_rate": 0.2127659574468085,
+      "accepted_known_accuracy": 0.8513513513513513,
+      "n_known": 188,
+      "n_unknown": 207
+     }
+    },
+    "status": "champion",
+    "note": "fit-open-set",
+    "registered": "2026-12-23T18:43:38Z",
     "sha256": null
    }
   }
  },
  "fusion": {
-  "champion": "v20261220-085529",
+  "champion": "v20261224-001343",
   "history": [
    {
     "at": "2026-12-20T05:03:41Z",
     "previous": null,
     "champion": "v20261220-085529",
     "reason": "initial champion"
+   },
+   {
+    "at": "2026-12-23T17:22:37Z",
+    "previous": "v20261220-085529",
+    "champion": "v20261223-224516",
+    "reason": "train-fusion"
+   },
+   {
+    "at": "2026-12-23T18:50:25Z",
+    "previous": "v20261223-224516",
+    "champion": "v20261224-001343",
+    "reason": "train-fusion"
    }
   ],
   "versions": {
    "v20261220-085529": {
     "version": "v20261220-085529",
     "metrics": {},
-    "status": "champion",
+    "status": "retired",
     "note": "activated for demo",
     "registered": "2026-12-20T05:03:41Z",
+    "sha256": null
+   },
+   "v20261223-224516": {
+    "version": "v20261223-224516",
+    "metrics": {
+     "same_event_n": 18,
+     "image_only/reliability_fusion": 0.4444444444444444,
+     "image_only/reliability_without_quality": 0.4444444444444444,
+     "image_only/feature_concat": 0.5,
+     "image_only/attention": 0.4444444444444444,
+     "audio_only/reliability_fusion": 0.8333333333333334,
+     "audio_only/reliability_without_quality": 0.8333333333333334,
+     "audio_only/feature_concat": 0.7777777777777778,
+     "audio_only/attention": 0.7777777777777778,
+     "image+audio/naive_average": 0.8888888888888888,
+     "image+audio/product_of_experts": 0.9444444444444444,
+     "image+audio/reliability_fusion": 1.0,
+     "image+audio/reliability_without_quality": 1.0,
+     "image+audio/feature_concat": 0.9444444444444444,
+     "image+audio/attention": 0.8888888888888888,
+     "image+ecology/reliability_fusion": 0.4444444444444444,
+     "image+ecology/reliability_without_quality": 0.4444444444444444,
+     "image+ecology/feature_concat": 0.5,
+     "image+ecology/attention": 0.4444444444444444,
+     "audio+ecology/reliability_fusion": 0.8333333333333334,
+     "audio+ecology/reliability_without_quality": 0.8333333333333334,
+     "audio+ecology/feature_concat": 0.7777777777777778,
+     "audio+ecology/attention": 0.7222222222222222,
+     "image+audio+ecology/reliability_fusion": 0.9444444444444444,
+     "image+audio+ecology/reliability_without_quality": 1.0,
+     "image+audio+ecology/feature_concat": 0.8888888888888888,
+     "image+audio+ecology/attention": 0.8888888888888888
+    },
+    "status": "retired",
+    "note": "train-fusion",
+    "registered": "2026-12-23T17:22:37Z",
+    "sha256": null
+   },
+   "v20261224-001343": {
+    "version": "v20261224-001343",
+    "metrics": {
+     "same_event_n": 18,
+     "image_only/reliability_fusion": 0.4444444444444444,
+     "image_only/reliability_without_quality": 0.4444444444444444,
+     "image_only/feature_concat": 0.4444444444444444,
+     "image_only/attention": 0.5,
+     "audio_only/reliability_fusion": 0.8333333333333334,
+     "audio_only/reliability_without_quality": 0.8333333333333334,
+     "audio_only/feature_concat": 0.7222222222222222,
+     "audio_only/attention": 0.8333333333333334,
+     "image+audio/naive_average": 0.8888888888888888,
+     "image+audio/product_of_experts": 0.9444444444444444,
+     "image+audio/reliability_fusion": 1.0,
+     "image+audio/reliability_without_quality": 1.0,
+     "image+audio/feature_concat": 0.8333333333333334,
+     "image+audio/attention": 0.8333333333333334,
+     "image+ecology/reliability_fusion": 0.4444444444444444,
+     "image+ecology/reliability_without_quality": 0.4444444444444444,
+     "image+ecology/feature_concat": 0.5,
+     "image+ecology/attention": 0.5,
+     "audio+ecology/reliability_fusion": 0.8333333333333334,
+     "audio+ecology/reliability_without_quality": 0.8333333333333334,
+     "audio+ecology/feature_concat": 0.7222222222222222,
+     "audio+ecology/attention": 0.8333333333333334,
+     "image+audio+ecology/reliability_fusion": 0.9444444444444444,
+     "image+audio+ecology/reliability_without_quality": 1.0,
+     "image+audio+ecology/feature_concat": 1.0,
+     "image+audio+ecology/attention": 0.8333333333333334
+    },
+    "status": "champion",
+    "note": "train-fusion",
+    "registered": "2026-12-23T18:50:25Z",
     "sha256": null
    }
   }
